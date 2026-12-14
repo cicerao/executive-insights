@@ -8,7 +8,7 @@ Dashboards that explain themselves. Every number arrives with the sentence that 
 
 ## In sixty seconds
 
-This is how I build leadership dashboards in my daily work. Today 13 of them are used by a director and managers in their meetings: a Python pipeline computes the facts, each sentence on the page is built from those facts, and 30 numbers shared across panels are checked against each other before anything is published. Those dashboards hold confidential data, so this repository rebuilds the pattern from scratch with an invented forestry operation, and adds what I want to bring back to work next. Every name and value here is invented: four sites, twenty three stands, two years of weekly harvest, machine hours, stopped hours by cause, cost by line, and deliveries.
+This is how I build leadership dashboards in my daily work. Today 13+ of them are used by a director and managers in their meetings: a Python pipeline computes the facts, each sentence on the page is built from those facts, and 30+ numbers shared across panels are checked against each other before anything is published. Those dashboards hold confidential data, so this repository rebuilds the pattern from scratch with an invented forestry operation, and adds what I want to bring back to work next. Every name and value here is invented: four sites, twenty three stands, two years of weekly harvest, machine hours, stopped hours by cause, cost by line, and deliveries.
 
 | If you hire for | Look at | What it shows |
 |---|---|---|
