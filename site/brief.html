@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Executive brief · Field operations</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<header class="top" id="top"></header>
+<main class="wrap">
+<section class="block intro">
+  <div class="eyebrow" id="week"></div>
+  <h1>Executive brief</h1>
+  <p class="lead" id="headline"></p>
+  <span class="trust-slot"></span>
+</section>
+<section class="block narrative">
+  <h2>Why the number moved</h2>
+  <p id="decomposition"></p>
+  <p id="chain"></p>
+</section>
+<section class="block">
+  <div class="grid-2">
+    <div><h2>Highlights</h2><ul class="list-plain" id="highlights"></ul></div>
+    <div><h2>Risks</h2><ul class="flags" id="risks"></ul></div>
+  </div>
+</section>
+<section class="block narrative">
+  <h2>Where the year is heading</h2>
+  <p id="forecast"></p>
+  <div class="chart"><div id="projection"></div></div>
+  <p class="note">Cumulative tons since January, zoomed on the last sixteen weeks. The shaded wedge is the likely range, from the spread of the last eight weeks. The drivers panel lets you change the assumptions.</p>
+</section>
+<section class="block narrative">
+  <h2>How the numbers connect</h2>
+  <p id="drivers"></p>
+  <p><a href="drivers.html">Open the drivers panel and try a scenario</a></p>
+</section>
+<section class="block">
+  <h2>Decided and still open</h2>
+  <ul class="list-plain" id="actions"></ul>
+</section>
+</main>
+<footer class="foot"><div class="wrap">Synthetic data, generated for this repository. Every name and value is invented.
+Source code: <a href="https://github.com/cicerao/executive-insights">github.com/cicerao/executive-insights</a></div></footer>
+<script src="assets/vendor/d3.min.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/charts.js"></script>
+<script>
+EI.page("brief", async () => {
+  const [b, drv] = await Promise.all([EI.load("brief"), EI.load("drivers")]);
+  const f = EI.fmt, $ = (id) => document.getElementById(id);
+  $("week").textContent = `Week of ${f.week(b.week)}`;
+  ["headline", "decomposition", "chain", "forecast", "drivers"].forEach((k) => ($(k).textContent = b[k]));
+  $("highlights").append(...b.highlights.map((t) => EI.el("li", {}, t)));
+  $("risks").append(...b.risks.map((t) => EI.el("li", {}, t)));
+  $("actions").append(...b.actions.map((d) => EI.el("li", {}, EI.el("b", {}, d.decision), EI.el("small", {}, `${d.why} ${d.owner}, due ${f.shortWeek(d.due)}.`))));
+  const fc = drv.forecast;
+  Charts.projection($("projection"), fc.cumulative, { projected: fc.projected, low: fc.low, high: fc.high, planYear: drv.baseline.plan_year, endWeek: "2026-12-28", width: 1000 });
+});
+</script>
+</body>
+</html>

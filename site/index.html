@@ -7,25 +7,15 @@
 <link rel="stylesheet" href="assets/app.css">
 </head>
 <body>
-<header class="top"><div class="wrap">
-  <span class="brand">Field operations</span>
-  <nav class="main">
-    <a href="index.html" data-panel="index">Summary</a>
-    <a href="weekly.html" data-panel="weekly">What changed</a>
-    <a href="operations.html" data-panel="operations">Operations</a>
-  </nav>
-  <div class="tools">
-    <button class="btn" id="about">About this panel</button>
-    <button class="btn" id="present" title="Presentation mode (P)">Present</button>
-  </div>
-</div></header>
+<header class="top" id="top"></header>
 <main class="wrap">
-
 <section class="block intro">
   <div class="eyebrow" id="week"></div>
   <h1>Weekly summary</h1>
   <p class="lead" id="headline"></p>
-  <span class="trust" id="trust"></span>
+  <p class="sub" id="yoy"></p>
+  <span class="trust-slot"></span>
+  <div id="decisions"></div>
 </section>
 
 <section class="block">
@@ -35,15 +25,15 @@
 <section class="block">
   <div class="two">
     <div>
-      <h2>Harvest against target, last 26 weeks</h2>
-      <p class="sub">The dashed line is the plan. A single low week is noise; three in a row is a conversation.</p>
-      <div class="legend"><span><i style="background:var(--accent)"></i>Harvest</span><span><i style="background:var(--target)"></i>Target</span></div>
-      <div class="chart" id="trend"></div>
+      <h2>Harvest against plan and last year, 26 weeks</h2>
+      <p class="sub">The dashed line is the plan, the light line is the same weeks last year. Numbered marks are events; the list is under the chart.</p>
+      <div class="legend"><span><i style="background:var(--accent)"></i>This year</span><span><i style="background:var(--target)"></i>Plan</span><span><i style="background:var(--ly)"></i>Last year</span></div>
+      <div class="chart"><div id="trend"></div></div>
     </div>
     <div>
       <h2>Sites last week</h2>
       <p class="sub">Bar is harvest, the black tick is target. Click a site to open it in the operations panel.</p>
-      <div class="chart" id="sites"></div>
+      <div class="chart"><div id="sites"></div></div>
     </div>
   </div>
 </section>
@@ -55,35 +45,33 @@ Source code: <a href="https://github.com/cicerao/executive-insights">github.com/
 <script src="assets/charts.js"></script>
 <script>
 EI.page("index", async () => {
-  const ex = await EI.load("executive");
-  const wk = await EI.load("weekly");
-  const f = EI.fmt, k = ex.kpis;
-  document.getElementById("week").textContent = `Week of ${f.week(ex.week)}`;
-  document.getElementById("headline").textContent = wk.headline;
-  const ops = await EI.load("operations");
-  const trendH = ex.trend.map((d) => d.harvested);
+  const [ex, wk] = await Promise.all([EI.load("executive"), EI.load("weekly")]);
+  const f = EI.fmt, k = ex.kpis, $ = (id) => document.getElementById(id);
+  $("week").textContent = `Week of ${f.week(ex.week)}`;
+  $("headline").textContent = wk.headline;
+  $("yoy").textContent = ex.yoy;
+  EI.decisions($("decisions"));
   const cards = [
-    { key: "harvest", name: "Harvest", value: f.tons(k.harvest.value), compare: `Target ${f.tons(k.harvest.target)} · week before ${f.tons(k.harvest.prior)}`, spark: trendH },
-    { key: "availability", name: "Machine availability", value: f.pct(k.availability.value), compare: `Usual ${f.pct(k.availability.usual)}` },
-    { key: "cost_per_ton", name: "Cost per ton", value: f.money(k.cost_per_ton.value), compare: `Usual ${f.money(k.cost_per_ton.usual)}` },
-    { key: "delivered", name: "Delivered to the mill", value: f.tons(k.delivered.value), compare: `Harvested ${f.tons(k.delivered.harvested)}` },
+    { key: "harvest", name: "Harvest", value: f.tons(k.harvest.value), compare: `Target ${f.tons(k.harvest.target)} · week before ${f.tons(k.harvest.prior)}`, spark: ex.trend.map((d) => d.harvested), href: "weekly.html" },
+    { key: "availability", name: "Machine availability", value: f.pct(k.availability.value), compare: `Usual ${f.pct(k.availability.usual)}`, href: "maintenance.html" },
+    { key: "cost_per_ton", name: "Cost per ton", value: f.money(k.cost_per_ton.value), compare: `Usual ${f.money(k.cost_per_ton.usual)}`, href: "cost.html" },
+    { key: "delivered", name: "Delivered to the mill", value: f.tons(k.delivered.value), compare: `Harvested ${f.tons(k.delivered.harvested)}`, href: "logistics.html" },
   ];
-  const box = document.getElementById("kpis");
   cards.forEach((c) => {
-    const st = k[c.key].status;
-    const sp = EI.el("div");
-    box.append(EI.el("article", { class: `kpi ${st}` },
+    const st = k[c.key].status, sp = EI.el("div");
+    $("kpis").append(EI.el("article", { class: `kpi ${st}` },
       EI.el("div", { class: "label" }, EI.el("span", {}, c.name, " ", EI.infoButton(c.key)), st === "off" ? EI.el("span", { class: "mark" }, "out of range") : ""),
-      EI.el("div", { class: "value" }, c.value),
-      EI.el("div", { class: "compare" }, c.compare),
-      sp,
-      EI.el("p", { class: "story" }, k[c.key].text)));
+      EI.el("div", { class: "value" }, c.value), EI.el("div", { class: "compare" }, c.compare), sp,
+      EI.el("p", { class: "story" }, k[c.key].text), EI.el("a", { href: c.href, class: "more" }, "Open the panel")));
     if (c.spark) Charts.spark(sp, c.spark, { flagLast: st === "off" });
   });
-  Charts.trend(document.getElementById("trend"), ex.trend, { valueKey: "harvested", targetKey: "target" });
-  Charts.bullets(document.getElementById("sites"),
-    ex.by_site.map((s) => ({ label: s.site, value: s.harvested, target: s.target })),
-    { onClick: (d) => (location.href = `operations.html?site=${encodeURIComponent(d.label)}&metric=harvest`) });
+  const cat = await EI.load("catalog");
+  Charts.trend($("trend"), ex.trend, { valueKey: "harvested", targetKey: "target", lastYearKey: "last_year", events: cat.events });
+  EI.asTable($("trend"), [{ key: "week", label: "Week", format: f.shortWeek }, { key: "harvested", label: "Harvest", format: f.tons }, { key: "target", label: "Plan", format: f.tons }, { key: "last_year", label: "Last year", format: f.tons }], ex.trend);
+  Charts.bullets($("sites"), ex.by_site.map((s) => ({ label: s.site, value: s.harvested, target: s.target })),
+    { onClick: (d) => (location.href = `operations.html?site=${encodeURIComponent(d.label)}`) });
+  EI.asTable($("sites"), [{ key: "site", label: "Site" }, { key: "harvested", label: "Harvest", format: f.tons }, { key: "target", label: "Target", format: f.tons }, { key: "availability", label: "Availability", format: f.pct }, { key: "cpt", label: "Cost per ton", format: f.money }], ex.by_site);
 });
 </script>
-</body></html>
+</body>
+</html>

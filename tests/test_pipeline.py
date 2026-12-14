@@ -36,13 +36,16 @@ def test_headline_names_the_site_that_moved_the_total(built):
 
 
 def test_consistency_check_catches_a_panel_that_disagrees(built, tmp_path):
-    for name in ["executive", "weekly", "operations"]:
-        (tmp_path / f"{name}.json").write_text((build.DATA / f"{name}.json").read_text())
+    for path in build.DATA.glob("*.json"):
+        (tmp_path / path.name).write_text(path.read_text())
     ex = json.loads((tmp_path / "executive.json").read_text())
     ex["kpis"]["harvest"]["value"] += 120
     (tmp_path / "executive.json").write_text(json.dumps(ex))
-    failed = consistency.run(tmp_path)["failed"]
-    assert [f["name"] for f in failed] == ["Harvest last week"]
+    failed = {f["name"] for f in consistency.run(tmp_path)["failed"]}
+    # The summary now disagrees with every panel that shows harvest, and so does the gap it reports.
+    assert "Harvest last week" in failed
+    assert "Gap to target last week" in failed
+    assert len(failed) <= 3
 
 
 def test_guard_accepts_numbers_that_come_from_facts():
@@ -62,3 +65,32 @@ def test_operations_rows_add_up_to_the_executive_total(built):
     i_week, i_h = ops["columns"].index("week"), ops["columns"].index("harvested_tons")
     total = sum(r[i_h] for r in ops["rows"] if r[i_week] == ex["week"])
     assert abs(total - ex["kpis"]["harvest"]["value"]) <= consistency.TOLERANCE
+
+
+def test_decomposition_adds_up_to_the_gap(built):
+    d = json.loads((build.DATA / "weekly.json").read_text())["decomposition"]
+    t = d["total"]
+    assert abs(t["availability_effect"] + t["productivity_effect"] - t["gap"]) <= 1
+    assert abs(sum(s["gap"] for s in d["sites"]) - t["gap"]) <= 1
+
+
+def test_learned_relation_is_tested_on_weeks_it_did_not_see(built):
+    drv = json.loads((build.DATA / "drivers.json").read_text())
+    a = drv["learned"]["attainment"]
+    assert a["test_weeks"] == len(drv["backtest"]) == 8
+    assert a["slope"] > 0 and a["mape"] < 0.05
+
+
+def test_forecast_range_contains_the_projection(built):
+    fc = json.loads((build.DATA / "drivers.json").read_text())["forecast"]
+    assert fc["low"] <= fc["projected"] <= fc["high"]
+
+
+def test_roadside_stock_never_goes_negative(built):
+    lg = json.loads((build.DATA / "logistics.json").read_text())
+    assert all(v >= 0 for row in lg["stock_trend"] for k, v in row.items() if k != "week")
+
+
+def test_every_sentence_on_every_panel_was_checked(built):
+    assert built["status"]["narratives_checked"] >= 20
+    assert built["status"]["narratives_failed"] == 0

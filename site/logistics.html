@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logistics · Field operations</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<header class="top" id="top"></header>
+<main class="wrap">
+<section class="block intro">
+  <div class="eyebrow" id="week"></div>
+  <h1>Deliveries and roadside stock</h1>
+  <span class="trust-slot"></span>
+</section>
+<section class="block narrative"><div id="story"></div></section>
+<section class="block">
+  <h2>Harvested and delivered, 26 weeks</h2>
+  <p class="sub">Deliveries follow harvest with a lag. A drop in harvest shows in deliveries a week later.</p>
+  <div class="chart"><div id="trend"></div></div>
+</section>
+<section class="block">
+  <div class="grid-2">
+    <div><h2>Roadside stock by site</h2><div id="stock"></div></div>
+    <div><h2>Stock over 26 weeks</h2><div class="chart"><div id="stocktrend"></div></div></div>
+  </div>
+</section>
+</main>
+<footer class="foot"><div class="wrap">Synthetic data, generated for this repository. Every name and value is invented.
+Source code: <a href="https://github.com/cicerao/executive-insights">github.com/cicerao/executive-insights</a></div></footer>
+<script src="assets/vendor/d3.min.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/charts.js"></script>
+<script>
+EI.page("logistics", async () => {
+  const l = await EI.load("logistics");
+  const f = EI.fmt, $ = (id) => document.getElementById(id);
+  $("week").textContent = `Week of ${f.week(l.week)}`;
+  $("story").append(...l.texts.map((t) => EI.el("p", {}, t)));
+  const rows = l.trend.map((r) => ({ week: r.week, Harvested: r.harvested, Delivered: r.delivered }));
+  Charts.multiLine($("trend"), rows, ["Harvested", "Delivered"], { width: 1000 });
+  EI.asTable($("trend"), [{ key: "week", label: "Week", format: f.shortWeek }, { key: "harvested", label: "Harvested", format: f.tons }, { key: "delivered", label: "Delivered", format: f.tons }], l.trend);
+  EI.table($("stock"), [{ key: "site", label: "Site" }, { key: "stock", label: "Roadside stock", format: f.tons }, { key: "days", label: "Days of deliveries", format: d3.format(".1f") }], l.stock);
+  const sites = l.stock.map((s) => s.site);
+  Charts.multiLine($("stocktrend"), l.stock_trend, sites, { height: 240 });
+});
+</script>
+</body>
+</html>

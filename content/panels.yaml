@@ -1,5 +1,5 @@
 # What each panel says about itself. This file is versioned with the code, so a change to a definition is
-# reviewed like a change to the SQL. Every metric has an owner, a rule, and a source.
+# reviewed like a change to the SQL. Every metric has an owner, a rule, a source, and the path it takes.
 
 metrics:
   harvest:
@@ -8,65 +8,177 @@ metrics:
     rule: Sum of tons harvested in the week, from the scale tickets of every stand. A load counts in the week it was weighed.
     owner: Operations manager
     source: Scale tickets, loaded daily
+    lineage:
+      - Scale tickets arrive from the weighbridge, one row per load
+      - Loads are matched to a stand by the ticket's stand code
+      - Tons are summed by stand and by week of weighing
+      - Summary, What changed, Operations, Drivers, Brief
   target:
     name: Target
     unit: tons
     rule: The weekly plan per stand, approved in the monthly planning meeting. It is lower in the wet months.
     owner: Planning lead
     source: Harvest plan
+    lineage:
+      - The approved plan is loaded once a month
+      - Monthly tons are spread over the weeks of the month by stand
+      - Summary, What changed, Operations, Drivers
   availability:
     name: Machine availability
     unit: percent
     rule: Hours the machines worked divided by the hours planned for them. Planned hours are six days of twenty hours per machine.
     owner: Maintenance lead
     source: Machine hour meters
+    lineage:
+      - Hour meters report engine hours per machine per day
+      - Machines are assigned to a stand for the week
+      - Worked hours are divided by planned hours by stand and week
+      - Summary, Maintenance, Operations, Drivers
   cost_per_ton:
     name: Cost per ton
     unit: dollars per ton
-    rule: Total operating cost of the week (contractors, fuel, maintenance) divided by tons harvested.
+    rule: Total operating cost of the week (contractors, fuel, maintenance, other) divided by tons harvested. Part of the cost is fixed, so cost per ton rises when harvest falls.
     owner: Controller
-    source: Cost ledger, closed weekly
+    source: Cost ledger, closed weekly on Tuesday
+    lineage:
+      - The ledger is loaded daily and closed on Tuesday for the week before
+      - Each cost line is assigned to a stand by its cost center
+      - Cost is divided by the same harvest tons the other panels use
+      - Summary, Cost, Drivers
   delivered:
     name: Delivered to the mill
     unit: tons
-    rule: Tons received at the mill gate in the week. The difference to harvest is what is still in transit or at the roadside.
+    rule: Tons received at the mill gate in the week. Trucks take part of a week's harvest the same week and the rest the next week.
     owner: Logistics lead
     source: Mill gate receipts
+    lineage:
+      - Gate receipts arrive from the mill, one row per truck
+      - Trucks are matched to a site by the transport order
+      - Tons are summed by site and week of receipt
+      - Summary, Logistics
+  roadside_stock:
+    name: Roadside stock
+    unit: tons
+    rule: Tons harvested and not yet received at the mill. Days of stock divide it by the average daily delivery of the last eight weeks.
+    owner: Logistics lead
+    source: Scale tickets and mill gate receipts
+    lineage:
+      - Harvest minus deliveries, carried from week to week by site
+      - Logistics
 
 panels:
   index:
-    title: Executive summary
+    title: Weekly summary
     purpose: One screen for the weekly leadership meeting. Each number comes with the sentence that explains it.
     how_to_read:
       - Each card shows last week's number, the target or the usual level, and a sentence written from the same data.
       - A red mark means the number is outside its expected range. The sentence says where to look.
+      - The trend shows this year, the plan, and the same weeks last year, with the events that explain the bends.
       - Click a site in the chart to open the operations panel already filtered to it.
     open_items:
       - River Bend availability is low this week. Maintenance is checking whether it is one machine or the whole crew.
       - The cost ledger closes on Tuesday, so cost per ton for the last week can still move by a small amount.
     ideas:
-      - A line per site comparing this year with the same week last year.
-      - A short forecast for the next four weeks, from the harvest plan and the weather.
-  operations:
-    title: Operations
-    purpose: The working panel for planning and site supervisors. Filter down to a stand and share the exact view as a link.
+      - A short forecast for the next four weeks by site, next to each card.
+  brief:
+    title: Executive brief
+    purpose: The page a leader reads in two minutes before the meeting. Highlights, risks, why the number moved, where the year is heading, and what was decided.
     how_to_read:
-      - Choose a site, a stand, a metric, and a period. The address bar keeps every choice, so the link you send opens on the same view.
-      - The small charts show every stand of the selection on the same scale, so a stand out of line stands out.
-      - The table sorts by any column and exports what you see to CSV.
+      - Every sentence on this page was written by the pipeline from computed numbers, and checked.
+      - Risks include data that arrived late or is not closed yet, because a number is only as good as its source.
+      - Actions are the open decisions from earlier meetings.
     open_items:
-      - Stand PH-03 had no scale tickets for two days in October. The tons were weighed later and appear in the next week.
+      - The year end projection does not yet use the weather forecast.
     ideas:
-      - Show the planned and the actual crew per stand.
-      - A map view, once stand boundaries are loaded.
+      - Send this page by email on Monday at 07:00, after the sources arrive.
   weekly:
     title: What changed this week
     purpose: The narrative of the week, read before the meeting. What moved, why, and what is out of the usual range.
     how_to_read:
       - The bridge shows how each site moved total harvest from the week before.
+      - The gap to target is split in two parts that add up exactly. Machine availability, and productivity on the hours worked.
       - Values out of range are flagged when they fall more than two and a half standard deviations from the site's last twelve weeks.
       - Every number in the text was computed by the pipeline. The build fails if the text says a number the data does not.
     open_items:
       - The out of range rule uses twelve weeks. In the wet months it may need a seasonal baseline.
     ideas:
       - Let a supervisor mark a flag as explained, with a note, so next week's text knows.
+  drivers:
+    title: Drivers
+    purpose: How one number moves another. The tree shows how the metrics are built from each other, the history shows how strongly, and the simulator projects what a change would do.
+    how_to_read:
+      - The tree is arithmetic. Harvest is planned hours times availability times tons per hour, and cost per ton divides a partly fixed cost by those tons.
+      - The learned relations come from the history. Each one shows how well it fits and how it did on weeks it did not see.
+      - The simulator uses only those relations. Move a slider and every number on the right is recalculated, with the sentence that explains it.
+    open_items:
+      - The availability relation is fitted on all sites together. A relation per site would need more weeks of history.
+    ideas:
+      - Add rain days per site as a driver, once the weather history is loaded.
+      - Learn the delay between harvest and delivery per site.
+  operations:
+    title: Operations
+    purpose: The working panel for planning and site supervisors. Filter down to a stand and share the exact view as a link.
+    how_to_read:
+      - Choose a site, a stand, a metric, and a period. The address bar keeps every choice, so the link you send opens on the same view.
+      - The map colors each stand by the chosen metric. The calendar shows every stand and week at once.
+      - The small charts show every stand of the selection on the same scale, so a stand out of line stands out.
+      - The table sorts by any column and exports what you see to CSV.
+    open_items:
+      - Stand PH-03 had no scale tickets for two days in October. The tons were weighed later and appear in the next week.
+    ideas:
+      - Show the planned and the actual crew per stand.
+  cost:
+    title: Cost
+    purpose: Where cost per ton comes from, by site and by cost line, and which line moved this week.
+    how_to_read:
+      - Each site shows its cost per ton split into contractor, fuel, maintenance, and other, this week against its usual level.
+      - When a site's cost per ton rises with no line moving, the reason is volume. The fixed part of the cost was spread over fewer tons.
+    open_items:
+      - Cedar Flats contractor rate is under review. See the decisions page.
+    ideas:
+      - Compare each contractor's rate with its contract automatically.
+  maintenance:
+    title: Maintenance
+    purpose: Why machines stopped, where, and whether it is new.
+    how_to_read:
+      - The Pareto ranks stopped hours by cause. Fix the first bars first.
+      - The calendar shows availability for every stand and week. A dark row is a stand with a habit; a dark column is a week that hit everyone.
+    open_items:
+      - Hour meters on two older machines at Pine Hollow report once a day instead of continuously.
+    ideas:
+      - Link each stopped hour to the work order in the maintenance system.
+  logistics:
+    title: Logistics
+    purpose: What reached the mill, and what is still waiting at the roadside.
+    how_to_read:
+      - Deliveries follow harvest with a lag. A week with low harvest can still show high deliveries from the week before.
+      - Days of stock divide roadside tons by the site's average daily delivery.
+    open_items:
+      - Mill gate receipts arrived late this week, so delivered tons may still change.
+    ideas:
+      - Add truck turnaround time per site.
+  decisions:
+    title: Decisions
+    purpose: What the meeting decided, why, who owns it, and when it is due. Each decision links to the number that prompted it.
+    how_to_read:
+      - Open decisions also appear in the executive brief, so the next meeting starts from them.
+    open_items: []
+    ideas:
+      - Show on each chart the week a decision was taken.
+  data:
+    title: Data and trust
+    purpose: When each source arrived against its promise, how every number is made, and the result of every check in this build.
+    how_to_read:
+      - A late or partial source is shown here and as a risk in the brief.
+      - Every shared number is listed with its value on each panel that shows it.
+    open_items: []
+    ideas:
+      - Keep the history of arrival times and report how often each promise was kept.
+  report:
+    title: Weekly report
+    purpose: The brief and the main numbers on pages that print well, for people who read on paper or need a PDF for the record.
+    how_to_read:
+      - Use the print button, or the browser's print, and choose Save as PDF.
+    open_items: []
+    ideas:
+      - Attach this report to the Monday email automatically.

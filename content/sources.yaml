@@ -1,0 +1,30 @@
+# Every source has a promised arrival. The data page shows when each one arrived for this build, so a reader
+# knows whether a number is complete before trusting it. Times are local to the operation.
+as_of: "2026-12-07 08:30"
+sources:
+  - name: Scale tickets
+    feeds: [harvest]
+    promise: Daily by 06:00
+    arrived: "2026-12-07 05:42"
+    due: "2026-12-07 06:00"
+  - name: Machine hour meters
+    feeds: [availability]
+    promise: Daily by 07:00
+    arrived: "2026-12-07 06:51"
+    due: "2026-12-07 07:00"
+  - name: Mill gate receipts
+    feeds: [delivered]
+    promise: Daily by 07:00
+    arrived: "2026-12-07 07:48"
+    due: "2026-12-07 07:00"
+  - name: Cost ledger
+    feeds: [cost_per_ton]
+    promise: Weekly, closed on Tuesday by 12:00
+    arrived: "2026-12-07 06:10"
+    due: "2026-12-08 12:00"
+    partial: The week is loaded but not closed. Cost per ton can still move by a small amount until Tuesday.
+  - name: Harvest plan
+    feeds: [target]
+    promise: Monthly, approved by the first business day
+    arrived: "2026-12-01 09:15"
+    due: "2026-12-01 12:00"

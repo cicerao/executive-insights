@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weekly report · Field operations</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<header class="top" id="top"></header>
+<main class="wrap">
+<section class="block intro report-head">
+  <div class="eyebrow" id="week"></div>
+  <h1>Field operations, weekly report</h1>
+  <p class="lead" id="headline"></p>
+  <span class="trust-slot"></span>
+  <p class="no-print"><button class="btn" id="print">Print or save as PDF</button></p>
+</section>
+<section class="block"><table class="data" id="kpis"></table></section>
+<section class="block narrative"><h2>Why the number moved</h2><p id="decomposition"></p><p id="chain"></p></section>
+<section class="block"><h2>From last week to this week</h2><div class="chart"><div id="bridge"></div></div></section>
+<section class="block"><div class="grid-2"><div><h2>Highlights</h2><ul id="highlights"></ul></div><div><h2>Risks</h2><ul id="risks"></ul></div></div></section>
+<section class="block narrative"><h2>Where the year is heading</h2><p id="forecast"></p></section>
+<section class="block"><h2>Open decisions</h2><ul id="actions"></ul></section>
+</main>
+<footer class="foot"><div class="wrap">Synthetic data, generated for this repository. Every name and value is invented.
+Source code: <a href="https://github.com/cicerao/executive-insights">github.com/cicerao/executive-insights</a></div></footer>
+<script src="assets/vendor/d3.min.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/charts.js"></script>
+<script>
+EI.page("report", async () => {
+  const [b, ex, wk] = await Promise.all([EI.load("brief"), EI.load("executive"), EI.load("weekly")]);
+  const f = EI.fmt, $ = (id) => document.getElementById(id), k = ex.kpis;
+  $("week").textContent = `Week of ${f.week(b.week)}`;
+  ["headline", "decomposition", "chain", "forecast"].forEach((x) => ($(x).textContent = b[x]));
+  $("kpis").append(EI.el("tr", {}, ["Metric", "This week", "Reference", "What it says"].map((h) => EI.el("th", {}, h))),
+    ...[["Harvest", f.tons(k.harvest.value), `target ${f.tons(k.harvest.target)}`, k.harvest.text],
+        ["Machine availability", f.pct(k.availability.value), `usual ${f.pct(k.availability.usual)}`, k.availability.text],
+        ["Cost per ton", f.money(k.cost_per_ton.value), `usual ${f.money(k.cost_per_ton.usual)}`, k.cost_per_ton.text],
+        ["Delivered", f.tons(k.delivered.value), `harvested ${f.tons(k.delivered.harvested)}`, k.delivered.text]]
+      .map((r) => EI.el("tr", {}, r.map((c, i) => EI.el("td", { style: i === 3 ? "text-align:left" : null }, c)))));
+  Charts.bridge($("bridge"), { label: f.shortWeek(wk.prior_week), value: wk.total.prior }, wk.bridge.map((x) => ({ label: x.site, value: x.change })), { label: f.shortWeek(wk.week), value: wk.total.current });
+  $("highlights").append(...b.highlights.map((t) => EI.el("li", {}, t)));
+  $("risks").append(...b.risks.map((t) => EI.el("li", {}, t)));
+  $("actions").append(...b.actions.map((d) => EI.el("li", {}, `${d.decision} ${d.owner}, due ${f.shortWeek(d.due)}.`)));
+  $("print").addEventListener("click", () => window.print());
+});
+</script>
+</body>
+</html>

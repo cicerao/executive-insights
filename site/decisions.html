@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decisions · Field operations</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<header class="top" id="top"></header>
+<main class="wrap">
+<section class="block intro">
+  <div class="eyebrow">Decision log</div>
+  <h1>What the meeting decided</h1>
+  <p class="sub">Each decision links to the number that prompted it. Open ones appear next to their numbers on the other panels and in the brief.</p>
+</section>
+<section class="block">
+  <ul class="list-plain" id="list"></ul>
+</section>
+</main>
+<footer class="foot"><div class="wrap">Synthetic data, generated for this repository. Every name and value is invented.
+Source code: <a href="https://github.com/cicerao/executive-insights">github.com/cicerao/executive-insights</a></div></footer>
+<script src="assets/vendor/d3.min.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/charts.js"></script>
+<script>
+EI.page("decisions", async () => {
+  const cat = await EI.load("catalog");
+  const f = EI.fmt, page = { availability: "maintenance.html", cost_per_ton: "cost.html", harvest: "operations.html" };
+  document.getElementById("list").append(...cat.decisions.map((d, i) => EI.el("li", { id: `d${i}` },
+    EI.el("span", { class: `status ${d.status}` }, d.status), " ", EI.el("b", {}, d.decision),
+    EI.el("small", {}, `Why: ${d.why}`),
+    EI.el("small", {}, `Decided ${f.week(d.date)} · ${d.owner} · due ${f.week(d.due)} · `,
+      EI.el("a", { href: `${page[d.metric]}${d.site === "All sites" ? "" : `?site=${encodeURIComponent(d.site)}`}` }, `${cat.metrics[d.metric].name}, ${d.site}`)))));
+});
+</script>
+</body>
+</html>

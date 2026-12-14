@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data and trust · Field operations</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<header class="top" id="top"></header>
+<main class="wrap">
+<section class="block intro">
+  <div class="eyebrow">Data and trust</div>
+  <h1>Where the numbers come from</h1>
+  <p class="sub">When each source arrived against its promise, how each number is made, and every check this build ran.</p>
+  <span class="trust-slot"></span>
+</section>
+<section class="block">
+  <h2>Sources in this build</h2>
+  <div id="sources"></div>
+</section>
+<section class="block">
+  <h2>How each number is made</h2>
+  <div id="metrics"></div>
+</section>
+<section class="block">
+  <h2>Shared numbers, compared across panels</h2>
+  <p class="sub">If any of these disagreed, this build would not have been published.</p>
+  <div id="checks"></div>
+</section>
+</main>
+<footer class="foot"><div class="wrap">Synthetic data, generated for this repository. Every name and value is invented.
+Source code: <a href="https://github.com/cicerao/executive-insights">github.com/cicerao/executive-insights</a></div></footer>
+<script src="assets/vendor/d3.min.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/charts.js"></script>
+<script>
+EI.page("data", async () => {
+  const [cat, st] = await Promise.all([EI.load("catalog"), EI.load("status")]);
+  const $ = (id) => document.getElementById(id);
+  EI.table($("sources"), [{ key: "name", label: "Source" }, { key: "promise", label: "Promise" }, { key: "arrived", label: "Arrived" },
+    { key: "status", label: "Status" }, { key: "note", label: "Note" }],
+    cat.sources.sources.map((s) => ({ ...s, note: s.partial || (s.status === "late" ? `${s.minutes_late} minutes late` : "") })));
+  $("sources").querySelectorAll("td:nth-child(4)").forEach((td) => { const v = td.textContent; td.replaceChildren(EI.el("span", { class: `status ${v === "on time" ? "ok" : v}` }, v)); });
+  $("metrics").append(...Object.entries(cat.metrics).map(([k, m]) => EI.el("div", { class: "list-plain" }, EI.el("li", { id: `metric-${k}` },
+    EI.el("b", {}, m.name), EI.el("p", {}, m.rule), EI.el("ol", { class: "lineage" }, m.lineage.map((s) => EI.el("li", {}, s))),
+    EI.el("small", {}, `Owner: ${m.owner} · Source: ${m.source}`)))));
+  const panels = [...new Set(st.details.flatMap((d) => Object.keys(d.values)))];
+  EI.table($("checks"), [{ key: "name", label: "Number" }, ...panels.map((p) => ({ key: p, label: p })), { key: "result", label: "Result" }],
+    st.details.map((d) => ({ name: d.name, ...d.values, result: d.ok ? "match" : "MISMATCH" })));
+});
+</script>
+</body>
+</html>

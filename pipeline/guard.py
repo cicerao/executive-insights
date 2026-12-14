@@ -23,6 +23,10 @@ def fmt_pct(x: float) -> str:
     return f"{x:.0f}%"
 
 
+def fmt_pct1(x: float) -> str:
+    return f"{x:.1f}%"
+
+
 def fmt_money(x: float) -> str:
     return f"${x:,.2f}"
 

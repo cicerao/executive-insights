@@ -1,0 +1,42 @@
+# What the weekly meeting decided, linked to the metric and the site that prompted it.
+# The panels show the open ones next to the numbers, so the next meeting starts from them.
+- date: "2026-12-07"
+  decision: Rent a second harvester for River Bend until the broken one is back, and review the maintenance plan for the site.
+  why: Machine availability at River Bend fell far below its usual level, and it explains most of the week's gap to target.
+  metric: availability
+  site: River Bend
+  owner: Operations manager
+  due: "2026-12-09"
+  status: open
+- date: "2026-12-07"
+  decision: Ask the Cedar Flats contractor for the new rate table and compare it with the contract before paying the week.
+  why: Cost per ton at Cedar Flats jumped, and the increase is in the contractor line.
+  metric: cost_per_ton
+  site: Cedar Flats
+  owner: Controller
+  due: "2026-12-10"
+  status: open
+- date: "2026-11-16"
+  decision: Move one crew from North Ridge to Pine Hollow for two weeks.
+  why: Pine Hollow was behind plan for three weeks in a row and North Ridge was ahead.
+  metric: harvest
+  site: Pine Hollow
+  owner: Planning lead
+  due: "2026-11-30"
+  status: done
+- date: "2026-06-08"
+  decision: Update the cost per ton reference for the second half of the year to include the new fuel price.
+  why: Every site moved up at once after the fuel price increase, so the old reference flagged all of them.
+  metric: cost_per_ton
+  site: All sites
+  owner: Controller
+  due: "2026-06-15"
+  status: done
+- date: "2026-02-23"
+  decision: Rebuild the Pine Hollow plan for March after the rain, and keep the yearly total.
+  why: Three days stopped by rain left the site well below plan for the month.
+  metric: harvest
+  site: Pine Hollow
+  owner: Planning lead
+  due: "2026-02-27"
+  status: done

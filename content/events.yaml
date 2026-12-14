@@ -1,0 +1,26 @@
+# Events that explain a change in the series. They are drawn on the charts as annotations.
+# The synthetic data was generated with these events in it.
+- week: "2025-03-31"
+  site: All sites
+  label: Wet season ends, plan back to full
+  kind: plan
+- week: "2025-08-18"
+  site: North Ridge
+  label: New contractor crew starts
+  kind: crew
+- week: "2026-02-16"
+  site: Pine Hollow
+  label: Heavy rain, three days stopped
+  kind: weather
+- week: "2026-06-01"
+  site: All sites
+  label: Fuel price increase
+  kind: cost
+- week: "2026-11-30"
+  site: River Bend
+  label: Harvester down
+  kind: machine
+- week: "2026-11-30"
+  site: Cedar Flats
+  label: New contractor rate
+  kind: cost

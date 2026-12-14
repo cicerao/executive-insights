@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drivers · Field operations</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<header class="top" id="top"></header>
+<main class="wrap">
+<section class="block intro">
+  <div class="eyebrow">How one number moves another</div>
+  <h1>Drivers</h1>
+  <p class="lead" id="driver"></p>
+  <span class="trust-slot"></span>
+</section>
+<section class="block">
+  <div class="grid-2">
+    <div>
+      <h2>How the metrics are built</h2>
+      <p class="sub">This part is arithmetic, not a model. Each metric on the panels is made from the ones above it.</p>
+      <div class="tree" id="tree"></div>
+    </div>
+    <div>
+      <h2>What the history teaches</h2>
+      <p class="sub">Each point is one site in one week of the last year. The line is the relation the pipeline learned; red points are this week.</p>
+      <div class="chart"><div id="scatter"></div></div>
+      <p class="note" id="fit"></p>
+    </div>
+  </div>
+</section>
+<section class="block narrative">
+  <h2>This week, one number through the others</h2>
+  <div id="chains"></div>
+</section>
+<section class="block">
+  <h2>Did the relation hold on weeks it had not seen?</h2>
+  <p class="sub" id="backtest"></p>
+  <div class="chart"><div id="bt"></div></div>
+</section>
+<section class="block">
+  <h2>Cost: what is fixed and what moves with tons</h2>
+  <p class="sub">Learned per site from the last 26 weeks: weekly cost = fixed + variable × tons. The fixed part is why cost per ton rises when harvest falls.</p>
+  <div id="costmodel"></div>
+</section>
+<section class="block">
+  <h2>What if</h2>
+  <p class="sub">Move the sliders. Every number on the right is recalculated from the learned relations, and the sentence is rewritten from them.</p>
+  <div class="sim">
+    <div id="controls"></div>
+    <div class="out" id="out"></div>
+  </div>
+</section>
+</main>
+<footer class="foot"><div class="wrap">Synthetic data, generated for this repository. Every name and value is invented.
+Source code: <a href="https://github.com/cicerao/executive-insights">github.com/cicerao/executive-insights</a></div></footer>
+<script src="assets/vendor/d3.min.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/charts.js"></script>
+<script>
+EI.page("drivers", async () => {
+  const [drv, cost] = await Promise.all([EI.load("drivers"), EI.load("cost")]);
+  const f = EI.fmt, $ = (id) => document.getElementById(id), L = drv.learned, B = drv.baseline;
+  $("driver").textContent = drv.texts.driver;
+  // The tree.
+  drv.tree.forEach((n) => $("tree").append(EI.el("div", { class: "node" }, EI.el("b", {}, n.name), EI.el("code", {}, `${n.name} = ${n.formula}`)),
+    n.feeds || n.from ? EI.el("div", { class: "arrow" }, n.feeds ? `↑ feeds ${n.feeds}` : `↓ moves with ${n.from}`) : ""));
+  // The learned relation.
+  const A = L.attainment;
+  Charts.scatter($("scatter"), drv.scatter, { xKey: "availability", yKey: "attain", intercept: A.intercept, slope: A.slope,
+    highlight: (p) => p === drv.scatter[drv.scatter.length - 1] || drv.scatter.slice(-4).includes(p), xLabel: "Machine availability", yLabel: "Harvest as a share of target" });
+  $("fit").textContent = `Learned on ${A.train_weeks} weeks of four sites. The line explains ${Math.round(A.r2 * 100)} percent of the week to week variation; the rest is weather, ground, and crew.`;
+  $("chains").append(...drv.chains.map((c) => EI.el("p", {}, c.text)));
+  $("backtest").textContent = drv.texts.backtest;
+  Charts.multiLine($("bt"), drv.backtest.map((b) => ({ week: b.week, Actual: b.actual, Predicted: b.predicted })), ["Actual", "Predicted"], { height: 240, width: 1000 });
+  EI.asTable($("bt"), [{ key: "week", label: "Week", format: f.shortWeek }, { key: "actual", label: "Actual", format: f.tons }, { key: "predicted", label: "Predicted", format: f.tons }], drv.backtest);
+  EI.table($("costmodel"), [{ key: "site", label: "Site" }, { key: "fixed", label: "Fixed per week", format: (v) => `$${d3.format(",.0f")(v)}` },
+    { key: "variable", label: "Variable per ton", format: f.money }, { key: "r2", label: "Fit (R²)", format: d3.format(".2f") }],
+    Object.entries(L.cost).map(([site, m]) => ({ site, ...m })));
+
+  // The simulator: the same learned relations, run in the browser.
+  const sites = Object.keys(B.target_week);
+  const contractorUsual = Object.fromEntries(cost.lines.map((l) => [l.site, l.usual.contractor]));
+  const inputs = {};
+  const row = (label, id, min, max, step, value, show) => {
+    const inp = EI.el("input", { type: "range", min, max, step, value, id });
+    const out = EI.el("output", {}, show(value));
+    inp.addEventListener("input", () => { out.textContent = show(+inp.value); calc(); });
+    inputs[id] = inp;
+    return EI.el("label", {}, label, inp, out);
+  };
+  const pct = (v) => `${Math.round(v)}%`;
+  $("controls").append(EI.el("h3", {}, "Machine availability by site"),
+    ...sites.map((s) => row(s, `a-${s}`, 55, 95, 1, Math.round(B.availability[s] * 100), pct)),
+    EI.el("h3", {}, "Contractor rate"), row("Change", "rate", -20, 40, 1, 0, (v) => `${v > 0 ? "+" : ""}${v}%`),
+    EI.el("div", { class: "filters" },
+      EI.el("button", { class: "btn", onclick: () => preset(B.availability) }, "Usual week"),
+      EI.el("button", { class: "btn", onclick: () => preset(B.now_availability) }, "Last week repeats")));
+  function preset(av) { sites.forEach((s) => { inputs[`a-${s}`].value = Math.round(av[s] * 100); inputs[`a-${s}`].dispatchEvent(new Event("input")); }); }
+  function calc() {
+    let tons = 0, costs = 0, target = 0;
+    sites.forEach((s) => {
+      const a = +inputs[`a-${s}`].value / 100;
+      const t = (A.intercept + A.slope * a) * B.target_week[s];
+      const m = L.cost[s];
+      tons += t; target += B.target_week[s];
+      costs += m.fixed + m.variable * t + contractorUsual[s] * (+inputs.rate.value / 100) * t;
+    });
+    const cpt = costs / tons, close = B.ytd_actual + B.remaining_weeks * tons, gapW = tons / target - 1, gapY = close / B.plan_year - 1;
+    const vs = (g, what) => (Math.abs(g) < 0.0005 ? `in line with ${what}` : `${d3.format(".1%")(Math.abs(g))} ${g < 0 ? "below" : "above"} ${what}`);
+    const signed = (g) => (Math.abs(g) < 0.0005 ? "on plan" : d3.format("+.1%")(g));
+    $("out").replaceChildren(
+      EI.el("div", { class: "row" }, "Harvest per week", EI.el("b", {}, f.tons(tons))),
+      EI.el("div", { class: "row" }, "Against weekly target", EI.el("b", {}, signed(gapW))),
+      EI.el("div", { class: "row" }, "Cost per ton", EI.el("b", {}, f.money(cpt))),
+      EI.el("div", { class: "row" }, "Year close", EI.el("b", {}, f.tons(close))),
+      EI.el("div", { class: "row" }, "Against the year plan", EI.el("b", {}, signed(gapY))),
+      EI.el("p", {}, `With these settings the operation harvests ${f.tons(tons)} a week, ${vs(gapW, "target")}, at ${f.money(cpt)} per ton. Held to the end of the year, 2026 closes at ${f.tons(close)}, ${vs(gapY, "plan")}.`));
+    EI.state.set(Object.fromEntries([...sites.map((s) => [s.toLowerCase().replace(/ /g, "-"), inputs[`a-${s}`].value]), ["rate", inputs.rate.value]]));
+  }
+  // A scenario is a link too.
+  sites.forEach((s) => { const v = EI.state.get(s.toLowerCase().replace(/ /g, "-")); if (v) inputs[`a-${s}`].value = v; inputs[`a-${s}`].dispatchEvent(new Event("input")); });
+  const r = EI.state.get("rate"); if (r) { inputs.rate.value = r; inputs.rate.dispatchEvent(new Event("input")); }
+  calc();
+});
+</script>
+</body>
+</html>

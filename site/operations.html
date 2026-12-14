@@ -7,33 +7,20 @@
 <link rel="stylesheet" href="assets/app.css">
 </head>
 <body>
-<header class="top"><div class="wrap">
-  <span class="brand">Field operations</span>
-  <nav class="main">
-    <a href="index.html" data-panel="index">Summary</a>
-    <a href="weekly.html" data-panel="weekly">What changed</a>
-    <a href="operations.html" data-panel="operations">Operations</a>
-  </nav>
-  <div class="tools">
-    <button class="btn" id="about">About this panel</button>
-    <button class="btn" id="present" title="Presentation mode (P)">Present</button>
-  </div>
-</div></header>
+<header class="top" id="top"></header>
 <main class="wrap">
-
 <section class="block intro">
   <div class="eyebrow">Working panel</div>
   <h1>Operations by site and stand</h1>
   <p class="sub">Every choice below is kept in the address bar. Copy the link and the person you send it to opens this exact view.</p>
-  <span class="trust" id="trust"></span>
+  <span class="trust-slot"></span>
 </section>
-
 <section class="block">
   <div class="filters">
     <label>Site <select id="f-site"></select></label>
     <label>Stand <select id="f-stand"></select></label>
     <label>Metric <select id="f-metric">
-      <option value="harvest">Harvest</option><option value="availability">Machine availability</option>
+      <option value="harvest">Harvest against target</option><option value="availability">Machine availability</option>
       <option value="cost_per_ton">Cost per ton</option><option value="delivered">Delivered to the mill</option></select></label>
     <label>Weeks <select id="f-weeks"><option value="13">Last 13</option><option value="26">Last 26</option><option value="52">Last 52</option><option value="all">All</option></select></label>
     <button class="btn" id="copy">Copy link to this view</button>
@@ -41,15 +28,27 @@
   </div>
   <h2 id="title"></h2>
   <div class="legend" id="legend"></div>
-  <div class="chart" id="main"></div>
+  <div class="chart"><div id="main"></div></div>
 </section>
-
+<section class="block">
+  <div class="grid-2">
+    <div>
+      <h2>Map of stands</h2>
+      <p class="sub">Each stand colored by the chosen metric over the chosen weeks. Click a stand to open it.</p>
+      <div class="chart"><div id="map"></div></div>
+    </div>
+    <div>
+      <h2>Every stand, every week</h2>
+      <p class="sub">A dark row is a stand with a habit. A dark column is a week that hit everyone.</p>
+      <div class="chart scroll-x"><div id="calendar"></div></div>
+    </div>
+  </div>
+</section>
 <section class="block">
   <h2>Every stand on the same scale</h2>
   <p class="sub">Small charts share one vertical scale, so a stand out of line is visible at a glance.</p>
   <div class="multiples" id="multiples"></div>
 </section>
-
 <section class="block">
   <h2>Stands in the period</h2>
   <p class="sub">Click a column to sort. The export holds the weekly rows behind this table.</p>
@@ -63,32 +62,25 @@ Source code: <a href="https://github.com/cicerao/executive-insights">github.com/
 <script src="assets/charts.js"></script>
 <script>
 EI.page("operations", async () => {
-  const ops = await EI.load("operations");
+  const [ops, cat] = await Promise.all([EI.load("operations"), EI.load("catalog")]);
   const rows = ops.rows.map((r) => Object.fromEntries(ops.columns.map((c, i) => [c, r[i]])));
-  const f = EI.fmt, S = EI.state;
-  const $ = (id) => document.getElementById(id);
+  const f = EI.fmt, S = EI.state, $ = (id) => document.getElementById(id);
+  const sum = (g, k) => d3.sum(g, (r) => r[k]);
   const metrics = {
-    harvest: { name: "Harvest", agg: (g) => d3.sum(g, (r) => r.harvested_tons), target: (g) => d3.sum(g, (r) => r.target_tons), format: d3.format(",.0f"), unit: "t" },
-    availability: { name: "Machine availability", agg: (g) => d3.sum(g, (r) => r.worked_hours) / d3.sum(g, (r) => r.available_hours), format: d3.format(".0%") },
-    cost_per_ton: { name: "Cost per ton", agg: (g) => d3.sum(g, (r) => r.cost) / d3.sum(g, (r) => r.harvested_tons), format: (v) => `$${d3.format(",.2f")(v)}` },
-    delivered: { name: "Delivered to the mill", agg: (g) => d3.sum(g, (r) => r.delivered_tons), format: d3.format(",.0f"), unit: "t" },
+    harvest: { name: "Harvest", agg: (g) => sum(g, "harvested_tons"), target: (g) => sum(g, "target_tons"), ratio: (g) => sum(g, "harvested_tons") / sum(g, "target_tons"), format: d3.format(",.0f"), ratioFormat: d3.format(".0%") },
+    availability: { name: "Machine availability", agg: (g) => sum(g, "worked_hours") / sum(g, "available_hours"), format: d3.format(".0%") },
+    cost_per_ton: { name: "Cost per ton", agg: (g) => sum(g, "cost") / sum(g, "harvested_tons"), format: (v) => `$${d3.format(",.2f")(v)}`, reverse: true },
+    delivered: { name: "Delivered to the mill", agg: (g) => sum(g, "delivered_tons"), format: d3.format(",.0f") },
   };
   const sites = Object.keys(ops.sites);
   $("f-site").append(EI.el("option", { value: "" }, "All sites"), ...sites.map((s) => EI.el("option", { value: s }, s)));
-
-  function fillStands() {
-    const site = $("f-site").value;
-    const stands = site ? ops.sites[site] : [];
+  const fillStands = () => {
+    const site = $("f-site").value, stands = site ? ops.sites[site] : [];
     $("f-stand").replaceChildren(EI.el("option", { value: "" }, site ? "All stands" : "Choose a site first"), ...stands.map((s) => EI.el("option", { value: s }, s)));
     $("f-stand").disabled = !site;
-  }
-
-  // Read the view from the address bar.
-  $("f-site").value = S.get("site");
-  fillStands();
-  $("f-stand").value = S.get("stand");
-  $("f-metric").value = S.get("metric", "harvest");
-  $("f-weeks").value = S.get("weeks", "26");
+  };
+  $("f-site").value = S.get("site"); fillStands(); $("f-stand").value = S.get("stand");
+  $("f-metric").value = S.get("metric", "harvest"); $("f-weeks").value = S.get("weeks", "26");
 
   function draw() {
     const site = $("f-site").value, stand = $("f-stand").value, metric = $("f-metric").value, n = $("f-weeks").value;
@@ -96,52 +88,54 @@ EI.page("operations", async () => {
     const M = metrics[metric];
     const weeks = n === "all" ? ops.weeks : ops.weeks.slice(-Number(n));
     const inWeeks = new Set(weeks);
-    const sel = rows.filter((r) => inWeeks.has(r.week) && (!site || r.site === site) && (!stand || r.stand === stand));
+    const period = rows.filter((r) => inWeeks.has(r.week));
+    const sel = period.filter((r) => (!site || r.site === site) && (!stand || r.stand === stand));
     const scope = stand || site || "All sites";
     $("title").textContent = `${M.name}, ${scope}, ${weeks.length} weeks to ${f.week(weeks[weeks.length - 1])}`;
     $("legend").replaceChildren(EI.el("span", {}, EI.el("i", { style: "background:var(--accent)" }), M.name),
       M.target ? EI.el("span", {}, EI.el("i", { style: "background:var(--target)" }), "Target") : "");
     const series = d3.groups(sel, (r) => r.week).map(([week, g]) => ({ week, value: M.agg(g), target: M.target ? M.target(g) : null }));
-    Charts.trend($("main"), series, { valueKey: "value", targetKey: M.target ? "target" : null, format: M.format, height: 280 });
+    Charts.trend($("main"), series, { valueKey: "value", targetKey: M.target ? "target" : null, format: M.format, height: 280, width: 1000,
+      events: cat.events.filter((e) => !site || e.site === site || e.site === "All sites") });
+    EI.asTable($("main"), [{ key: "week", label: "Week", format: f.shortWeek }, { key: "value", label: M.name, format: M.format }, ...(M.target ? [{ key: "target", label: "Target", format: M.format }] : [])], series);
 
-    // Small multiples: one per stand in the selection, one shared scale.
+    // Map and calendar: one value per stand, and one per stand and week. Harvest is shown against target.
+    const val = M.ratio || M.agg, vfmt = M.ratioFormat || M.format;
+    const byStandAll = d3.rollup(period, val, (r) => r.stand);
+    const vals = [...byStandAll.values()];
+    Charts.map($("map"), ops.shapes, Object.fromEntries(byStandAll), { format: vfmt, low: d3.quantile(vals, 0.05), high: d3.quantile(vals, 0.95), reverse: M.reverse, selected: stand,
+      onClick: (d) => { $("f-site").value = d.site; fillStands(); $("f-stand").value = d.stand; draw(); } });
+    const calRows = d3.flatRollup(site ? period.filter((r) => r.site === site) : period, val, (r) => r.stand, (r) => r.site, (r) => r.week);
+    const cv = calRows.map((r) => r[3]);
+    Charts.calendar($("calendar"), calRows, weeks, { format: vfmt, low: d3.quantile(cv, 0.03), high: d3.quantile(cv, 0.97), reverse: M.reverse,
+      onClick: (r) => { $("f-site").value = r[1]; fillStands(); $("f-stand").value = r[0]; draw(); } });
+
     const byStand = d3.groups(sel, (r) => r.stand).sort((a, b) => d3.ascending(a[0], b[0]));
-    const all = byStand.flatMap(([, g]) => d3.groups(g, (r) => r.week).map(([, w]) => M.agg(w)));
-    const domain = d3.extent(all);
+    const domain = d3.extent(byStand.flatMap(([, g]) => d3.groups(g, (r) => r.week).map(([, w]) => M.agg(w))));
     $("multiples").replaceChildren(...byStand.map(([s, g]) => {
-      const vals = d3.groups(g, (r) => r.week).map(([, w]) => M.agg(w));
-      const box = EI.el("div");
-      const card = EI.el("a", { class: "multiple", href: `?${new URLSearchParams({ site: g[0].site, stand: s, metric }).toString()}`, style: "text-decoration:none;color:inherit" },
-        EI.el("h4", {}, s, EI.el("span", {}, M.format(vals[vals.length - 1]))), box);
-      Charts.spark(box, vals, { domain });
+      const v = d3.groups(g, (r) => r.week).map(([, w]) => M.agg(w)), box = EI.el("div");
+      const card = EI.el("a", { class: "multiple", href: `?${new URLSearchParams({ site: g[0].site, stand: s, metric })}` }, EI.el("h4", {}, s, EI.el("span", {}, M.format(v[v.length - 1]))), box);
+      Charts.spark(box, v, { domain });
       return card;
     }));
-
-    // Table: one row per stand for the period.
-    const table = byStand.map(([s, g]) => {
-      const harvested = d3.sum(g, (r) => r.harvested_tons), target = d3.sum(g, (r) => r.target_tons);
-      return { stand: s, site: g[0].site, harvested, target, gap: harvested / target - 1,
-               availability: metrics.availability.agg(g), cpt: metrics.cost_per_ton.agg(g) };
-    });
+    const table = byStand.map(([s, g]) => ({ stand: s, site: g[0].site, harvested: sum(g, "harvested_tons"), target: sum(g, "target_tons"),
+      gap: sum(g, "harvested_tons") / sum(g, "target_tons") - 1, availability: metrics.availability.agg(g), cpt: metrics.cost_per_ton.agg(g) }));
     EI.table($("table"), [
       { key: "stand", label: "Stand" }, { key: "site", label: "Site" },
-      { key: "harvested", label: "Harvest (t)", format: d3.format(",.0f") },
-      { key: "target", label: "Target (t)", format: d3.format(",.0f") },
+      { key: "harvested", label: "Harvest (t)", format: d3.format(",.0f") }, { key: "target", label: "Target (t)", format: d3.format(",.0f") },
       { key: "gap", label: "Against target", format: d3.format("+.1%"), negative: (v) => v < -0.05 },
       { key: "availability", label: "Availability", format: d3.format(".0%"), negative: (v) => v < 0.75 },
-      { key: "cpt", label: "Cost per ton", format: (v) => `$${d3.format(",.2f")(v)}` },
-    ], table);
+      { key: "cpt", label: "Cost per ton", format: (v) => `$${d3.format(",.2f")(v)}` }], table);
     $("export").onclick = () => EI.csv(`operations-${scope.replace(/\s+/g, "-").toLowerCase()}.csv`, ops.columns, sel);
   }
-
   $("f-site").addEventListener("change", () => { fillStands(); draw(); });
   ["f-stand", "f-metric", "f-weeks"].forEach((id) => $(id).addEventListener("change", draw));
   $("copy").addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(location.href); $("copy").textContent = "Link copied"; }
-    catch { $("copy").textContent = "Copy the address bar"; }
+    try { await navigator.clipboard.writeText(location.href); $("copy").textContent = "Link copied"; } catch { $("copy").textContent = "Copy the address bar"; }
     setTimeout(() => ($("copy").textContent = "Copy link to this view"), 2000);
   });
   draw();
 });
 </script>
-</body></html>
+</body>
+</html>

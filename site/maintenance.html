@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maintenance · Field operations</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<header class="top" id="top"></header>
+<main class="wrap">
+<section class="block intro">
+  <div class="eyebrow" id="week"></div>
+  <h1>Maintenance and machine availability</h1>
+  <span class="trust-slot"></span>
+  <div id="decisions"></div>
+</section>
+<section class="block narrative"><div id="story"></div></section>
+<section class="block">
+  <div class="grid-2">
+    <div><h2>Why machines stopped last week</h2><p class="sub">Stopped hours by cause, largest first, with the running share.</p><div class="chart"><div id="pareto"></div></div></div>
+    <div><h2>And over the last 13 weeks</h2><p class="sub">If the first bar is different here, last week was not the usual problem.</p><div class="chart"><div id="pareto13"></div></div></div>
+  </div>
+</section>
+<section class="block">
+  <h2>Stopped hours by site and cause, last week</h2>
+  <div class="chart"><div id="stacked"></div></div>
+</section>
+<section class="block">
+  <div class="grid-2">
+    <div><h2>Availability by site, 26 weeks</h2><div class="chart"><div id="trend"></div></div></div>
+    <div><h2>Every stand, every week</h2><p class="sub">Machine availability. Red is low.</p><div class="chart scroll-x"><div id="calendar"></div></div></div>
+  </div>
+</section>
+</main>
+<footer class="foot"><div class="wrap">Synthetic data, generated for this repository. Every name and value is invented.
+Source code: <a href="https://github.com/cicerao/executive-insights">github.com/cicerao/executive-insights</a></div></footer>
+<script src="assets/vendor/d3.min.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/charts.js"></script>
+<script>
+EI.page("maintenance", async () => {
+  const m = await EI.load("maintenance");
+  const f = EI.fmt, $ = (id) => document.getElementById(id);
+  $("week").textContent = `Week of ${f.week(m.week)}`;
+  $("story").append(...m.texts.map((t) => EI.el("p", {}, t)));
+  EI.decisions($("decisions"), { metric: "availability" });
+  Charts.pareto($("pareto"), m.pareto_last);
+  EI.asTable($("pareto"), [{ key: "cause", label: "Cause" }, { key: "hours", label: "Hours", format: d3.format(",.0f") }], m.pareto_last);
+  Charts.pareto($("pareto13"), m.pareto_13);
+  EI.asTable($("pareto13"), [{ key: "cause", label: "Cause" }, { key: "hours", label: "Hours", format: d3.format(",.0f") }], m.pareto_13);
+  Charts.stacked($("stacked"), m.by_site, m.causes, { width: 1000 });
+  EI.asTable($("stacked"), [{ key: "site", label: "Site" }, ...m.causes.map((c) => ({ key: c, label: c, format: d3.format(",.0f") })), { key: "down", label: "Total", format: d3.format(",.0f") }], m.by_site);
+  const sites = Object.keys(m.trend[0]).filter((k) => k !== "week");
+  Charts.multiLine($("trend"), m.trend, sites, { format: d3.format(".0%"), events: m.events });
+  EI.asTable($("trend"), [{ key: "week", label: "Week", format: f.shortWeek }, ...sites.map((s) => ({ key: s, label: s, format: f.pct }))], m.trend);
+  Charts.calendar($("calendar"), m.calendar.rows, m.calendar.weeks, { onClick: (r) => (location.href = `operations.html?site=${encodeURIComponent(r[1])}&stand=${r[0]}&metric=availability`) });
+});
+</script>
+</body>
+</html>

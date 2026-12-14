@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cost · Field operations</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<header class="top" id="top"></header>
+<main class="wrap">
+<section class="block intro">
+  <div class="eyebrow" id="week"></div>
+  <h1>Cost per ton</h1>
+  <span class="trust-slot"></span>
+  <div id="decisions"></div>
+</section>
+<section class="block narrative"><div id="story"></div></section>
+<section class="block">
+  <h2>Which cost line moved</h2>
+  <p class="sub">Each site's cost per ton split by line: the usual level of the last eight weeks against this week.</p>
+  <div class="chart"><div id="lines"></div></div>
+</section>
+<section class="block">
+  <h2>Cost per ton by site, 26 weeks</h2>
+  <p class="sub">The numbered marks are the cost events: the fuel price change and the new contractor rate.</p>
+  <div class="chart"><div id="trend"></div></div>
+</section>
+</main>
+<footer class="foot"><div class="wrap">Synthetic data, generated for this repository. Every name and value is invented.
+Source code: <a href="https://github.com/cicerao/executive-insights">github.com/cicerao/executive-insights</a></div></footer>
+<script src="assets/vendor/d3.min.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/charts.js"></script>
+<script>
+EI.page("cost", async () => {
+  const [c, cat] = await Promise.all([EI.load("cost"), EI.load("catalog")]);
+  const f = EI.fmt, $ = (id) => document.getElementById(id);
+  $("week").textContent = `Week of ${f.week(c.week)}`;
+  $("story").append(...c.texts.map((t) => EI.el("p", {}, t)));
+  EI.decisions($("decisions"), { metric: "cost_per_ton" });
+  Charts.costLines($("lines"), c.lines, c.parts, { width: 1000 });
+  EI.asTable($("lines"), [{ key: "site", label: "Site" }, ...c.parts.flatMap((p) => [{ key: `u_${p}`, label: `${p}, usual`, format: f.money }, { key: `n_${p}`, label: `${p}, this week`, format: f.money }])],
+    c.lines.map((l) => ({ site: l.site, ...Object.fromEntries(c.parts.flatMap((p) => [[`u_${p}`, l.usual[p]], [`n_${p}`, l.now[p]]])) })));
+  Charts.multiLine($("trend"), c.trend, c.sites, { format: (v) => `$${d3.format(".2f")(v)}`, events: cat.events.filter((e) => e.kind === "cost"), width: 1000 });
+  EI.asTable($("trend"), [{ key: "week", label: "Week", format: f.shortWeek }, ...c.sites.map((s) => ({ key: s, label: s, format: f.money }))], c.trend);
+});
+</script>
+</body>
+</html>
