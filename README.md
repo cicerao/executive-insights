@@ -6,7 +6,7 @@ Panels that explain themselves. Every number arrives with the sentence that says
 
 [![Weekly summary](docs/img/summary.png)](https://cicerao.github.io/executive-insights/)
 
-The data is synthetic: a forestry operation with four sites, twenty three stands, and two years of weekly harvest, machine hours, stopped hours by cause, cost by line, and deliveries to the mill. Every name and value is invented. The pattern comes from dashboards I build for an operations leadership team. Everything in this repository, data and code, was written for it.
+The data is synthetic: a forestry operation with four sites, twenty three stands, and two years of weekly harvest, machine hours, stopped hours by cause, cost by line, and deliveries to the mill. Every name and value is invented. This is a personal project. I built it to practice a way of presenting information that I use at work with operations leadership, and to see how far Claude Code could speed up the build. Everything in this repository, data and code, was written for it.
 
 ## The problem it answers
 
