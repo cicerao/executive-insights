@@ -49,7 +49,7 @@ These panels answer the three questions on the page, in sentences, with the chec
 9. The link is the view. Every filter and every what if scenario lives in the address bar. Send the link and the other person opens the same site, stand, metric, period, or scenario.
 10. One place for the meeting. Press P and each section becomes a slide of the live panel. Press Ctrl K to search across panels, metrics, sites, stands, and decisions. The report page prints as a clean PDF for the record.
 11. Checks before anyone sees it. Sixteen numbers that appear on more than one panel are compared on every build. If two panels disagree, nothing is published, and the data panel lists every comparison.
-12. Ready for a language model, without its risk. If a model rewrites a sentence for tone, it receives the computed facts and its text must pass the same guard. It may explain. It may not calculate.
+12. Ready for a language model, without its risk. If a model rewrites a sentence for tone, it receives the computed facts and its text must pass the same guard. It may explain. It may not calculate. The guard checks numbers, not meaning: a sentence that says "up" where the data went down would still pass it, so model text also needs an evaluation set and a person who reads it before it reaches leadership.
 
 [Why not a BI tool](docs/why-not-a-bi-tool.md) goes through these one by one, with what Power BI, Tableau, Qlik, and Databricks dashboards offer for each and where the difference is.
 
