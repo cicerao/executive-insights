@@ -1,14 +1,14 @@
 # Executive insights
 
-Panels that explain themselves. Every number arrives with the sentence that says what moved it, the rule behind it, who owns it, and what the meeting decided about it. The checks run before anyone opens the page.
+Dashboards that explain themselves. Every number arrives with the sentence that says what moved it, the rule behind it, who owns it, and what the meeting decided about it. The checks run before anyone opens the page.
 
-**[Open the live panels](https://cicerao.github.io/executive-insights/)** · [Two minute tour](#two-minute-tour) · [How it is built](#how-it-is-built) · [Why not a BI tool](docs/why-not-a-bi-tool.md)
+**[Open the live dashboards](https://cicerao.github.io/executive-insights/)** · [Two minute tour](#two-minute-tour) · [How it is built](#how-it-is-built) · [Why not a BI tool](docs/why-not-a-bi-tool.md)
 
 ![Moving availability and contractor rate in the what if](docs/img/what-if.gif)
 
 ## In sixty seconds
 
-This is how I build leadership panels in my daily work. Today 13 of them are used by a director and managers in their meetings: a Python pipeline computes the facts, each sentence on the page is built from those facts, and 30 numbers shared across panels are checked against each other before anything is published. Those panels hold confidential data, so this repository rebuilds the pattern from scratch with an invented forestry operation, and adds what I want to bring back to work next. Every name and value here is invented: four sites, twenty three stands, two years of weekly harvest, machine hours, stopped hours by cause, cost by line, and deliveries.
+This is how I build leadership dashboards in my daily work. Today 13 of them are used by a director and managers in their meetings: a Python pipeline computes the facts, each sentence on the page is built from those facts, and 30 numbers shared across panels are checked against each other before anything is published. Those dashboards hold confidential data, so this repository rebuilds the pattern from scratch with an invented forestry operation, and adds what I want to bring back to work next. Every name and value here is invented: four sites, twenty three stands, two years of weekly harvest, machine hours, stopped hours by cause, cost by line, and deliveries.
 
 | If you hire for | Look at | What it shows |
 |---|---|---|
