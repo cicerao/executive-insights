@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What changed · Field operations</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <span class="brand">Field operations</span>
+  <nav class="main">
+    <a href="index.html" data-panel="index">Summary</a>
+    <a href="weekly.html" data-panel="weekly">What changed</a>
+    <a href="operations.html" data-panel="operations">Operations</a>
+  </nav>
+  <div class="tools">
+    <button class="btn" id="about">About this panel</button>
+    <button class="btn" id="present" title="Presentation mode (P)">Present</button>
+  </div>
+</div></header>
+<main class="wrap">
+
+<section class="block intro">
+  <div class="eyebrow" id="week"></div>
+  <h1>What changed this week</h1>
+  <span class="trust" id="trust"></span>
+</section>
+
+<section class="block narrative">
+  <h2>The week in four sentences</h2>
+  <div id="story"></div>
+</section>
+
+<section class="block">
+  <h2>From last week's harvest to this week's</h2>
+  <p class="sub">Each step is one site. Red steps pulled the total down, green steps pushed it up. The axis starts above zero so the steps can be seen.</p>
+  <div class="chart" id="bridge"></div>
+</section>
+
+<section class="block">
+  <h2>Out of the usual range</h2>
+  <p class="sub">Flagged when a site is more than two and a half standard deviations from its last twelve weeks. Each flag says where to look.</p>
+  <ul class="flags" id="flags"></ul>
+</section>
+</main>
+<footer class="foot"><div class="wrap">Synthetic data, generated for this repository. Every name and value is invented.
+Source code: <a href="https://github.com/cicerao/executive-insights">github.com/cicerao/executive-insights</a></div></footer>
+<script src="assets/vendor/d3.min.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/charts.js"></script>
+<script>
+EI.page("weekly", async () => {
+  const wk = await EI.load("weekly");
+  const f = EI.fmt;
+  document.getElementById("week").textContent = `Week of ${f.week(wk.week)}, compared with ${f.shortWeek(wk.prior_week)}`;
+  document.getElementById("story").append(...[wk.headline, ...wk.summary].map((t) => EI.el("p", {}, t)));
+  Charts.bridge(document.getElementById("bridge"),
+    { label: f.shortWeek(wk.prior_week), value: wk.total.prior },
+    wk.bridge.map((b) => ({ label: b.site, value: b.change })),
+    { label: f.shortWeek(wk.week), value: wk.total.current });
+  const metricKey = { availability: "availability", cost_per_ton: "cost_per_ton", harvest: "harvest" };
+  document.getElementById("flags").append(...wk.flags.map((a) => EI.el("li", {},
+    a.text,
+    EI.el("small", {}, `${a.z > 0 ? "+" : ""}${a.z} standard deviations · `,
+      EI.el("a", { href: `operations.html?site=${encodeURIComponent(a.site)}&metric=${metricKey[a.metric]}` }, "open the site")))));
+});
+</script>
+</body></html>
