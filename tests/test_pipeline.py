@@ -94,3 +94,10 @@ def test_roadside_stock_never_goes_negative(built):
 def test_every_sentence_on_every_panel_was_checked(built):
     assert built["status"]["narratives_checked"] >= 20
     assert built["status"]["narratives_failed"] == 0
+
+
+def test_headline_parts_add_up_to_the_total(built):
+    import re
+    text = json.loads((build.DATA / "weekly.json").read_text())["headline"]
+    total, site, rest = (int(n.replace(",", "")) for n in re.findall(r"([\d,]+) t", text))
+    assert site + rest == total, text

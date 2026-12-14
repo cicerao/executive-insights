@@ -183,7 +183,9 @@ def build() -> dict:
     flag_items = [{**a, "text": say(narrative.anomaly_sentence(a))} for a in flags]
     change = t_last["harvested_tons"] - t_prior["harvested_tons"]
     biggest = bridge[0] if change < 0 else bridge[-1]
-    rest = change - biggest["change"]
+    # Round the parts the reader will add up, then derive the remainder from them, so the sentence sums exactly.
+    change = round(change)
+    rest = change - round(biggest["change"])
     w_facts = {"change": guard.fmt_tons(abs(change)), "site_change": guard.fmt_tons(abs(biggest["change"])),
                "rest": guard.fmt_tons(abs(rest)), "others": str(len(bridge) - 1)}
     w_text = say((f"Total harvest went {'down' if change < 0 else 'up'} {w_facts['change']} from the week before. "
