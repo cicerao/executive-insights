@@ -2,11 +2,31 @@
 
 Panels that explain themselves. Every number arrives with the sentence that says what moved it, the rule behind it, who owns it, and what the meeting decided about it. The checks run before anyone opens the page.
 
-**Live panels:** [cicerao.github.io/executive-insights](https://cicerao.github.io/executive-insights/)
+**[Open the live panels](https://cicerao.github.io/executive-insights/)** · [Two minute tour](#two-minute-tour) · [How it is built](#how-it-is-built) · [Why not a BI tool](docs/why-not-a-bi-tool.md)
+
+![Moving availability and contractor rate in the what if](docs/img/what-if.gif)
+
+## In sixty seconds
+
+This is how I build leadership panels in my daily work. Today 13 of them are used by a director and managers in their meetings: a Python pipeline computes the facts, each sentence on the page is built from those facts, and 30 numbers shared across panels are checked against each other before anything is published. Those panels hold confidential data, so this repository rebuilds the pattern from scratch with an invented forestry operation, and adds what I want to bring back to work next. Every name and value here is invented: four sites, twenty three stands, two years of weekly harvest, machine hours, stopped hours by cause, cost by line, and deliveries.
+
+| If you hire for | Look at | What it shows |
+|---|---|---|
+| Executive reporting and insights | [Brief](https://cicerao.github.io/executive-insights/brief.html), [Summary](https://cicerao.github.io/executive-insights/) | A one page narrative a director can read aloud: why the number moved, risks, where the year is heading, what is still open |
+| Analytics engineering and data quality | [Data and trust](https://cicerao.github.io/executive-insights/data.html), [`consistency.py`](pipeline/consistency.py), [`guard.py`](pipeline/guard.py) | Source freshness against a promise, lineage per metric, cross panel checks and a number guard that stop the release |
+| Applied analytics and forecasting | [Drivers](https://cicerao.github.io/executive-insights/drivers.html?river-bend=70&rate=20) | Variance split into causes that add up exactly, relations learned from history and backtested, a year close with its range, a what if |
+| AI on governed numbers | [`narrative.py`](pipeline/narrative.py) | Sentences built from computed facts; a model may rewrite the tone, and its text must pass the same guard |
+| Data products people adopt | [Decisions](https://cicerao.github.io/executive-insights/decisions.html), About on any panel | Definitions, owners, open items, ideas, and decisions live inside the panel, where the people who asked for them read them |
+
+## Two minute tour
+
+1. [The brief](https://cicerao.github.io/executive-insights/brief.html). The week in one page. "Of the 937 t short of target, machine availability accounts for 865 t lost."
+2. [Drivers, with a scenario in the link](https://cicerao.github.io/executive-insights/drivers.html?river-bend=70&rate=20). River Bend at 70% availability and a 20% contractor rise: harvest, cost per ton, and the year close, recalculated and rewritten.
+3. [Operations](https://cicerao.github.io/executive-insights/operations.html?site=River%20Bend&metric=availability&weeks=13). The same question on a map of stands and a calendar of every stand and week.
+4. [Data and trust](https://cicerao.github.io/executive-insights/data.html). Which sources were late, how each number is made, and the 16 checks of this build.
+5. On any page, press Ctrl K to search, P to present, or open About.
 
 [![Weekly summary](docs/img/summary.png)](https://cicerao.github.io/executive-insights/)
-
-The data is synthetic: a forestry operation with four sites, twenty three stands, and two years of weekly harvest, machine hours, stopped hours by cause, cost by line, and deliveries to the mill. Every name and value is invented. This is how I build leadership panels in my daily work. Those panels hold confidential data, so this repository rebuilds the pattern from scratch: every line of data and code here was written for it.
 
 ## The problem it answers
 
@@ -83,7 +103,20 @@ This approach takes an engineer to build and to change. Nobody drags a new chart
 
 So I use both. A BI tool for exploration, for many authors, and for self service at scale. Panels like these for the few screens a leadership team runs the business on every week, where the explanation matters as much as the number.
 
-## How it works
+## How it is built
+
+```mermaid
+flowchart LR
+  G[generate.py<br>synthetic weekly data] --> B[build.py<br>aggregates, decomposition,<br>learned relations, forecast]
+  C[content/*.yaml<br>definitions, lineage, events,<br>decisions, source promises] --> B
+  B --> N[narrative.py<br>sentences from facts]
+  N --> GU{guard.py<br>every number in the text<br>was computed?}
+  GU -- no --> X[build fails]
+  GU -- yes --> J[site/data<br>one JSON per panel]
+  J --> CO{consistency.py<br>shared numbers agree<br>across panels?}
+  CO -- no --> X
+  CO -- yes --> P[GitHub Pages<br>static HTML, JavaScript, D3]
+```
 
 ```
 pipeline/generate.py     synthetic weekly data, seeded, with problems planted in the last week
@@ -94,7 +127,7 @@ pipeline/consistency.py  reads the finished files back and compares every shared
 content/                 definitions and lineage, panel notes, events, decisions, source promises (YAML)
 site/                    static pages, plain JavaScript with D3, one stylesheet
 tools/pages.py           writes every page from one shell
-tests/                   the checks, including a panel that disagrees and a sentence with an invented number
+tests/                   13 tests, including a panel that disagrees and a sentence with an invented number
 ```
 
 The pipeline and tests run on every push. If a check fails, the panels are not published.
@@ -105,6 +138,14 @@ python -m pipeline.build      # writes site/data and prints the result of both c
 pytest -q
 python -m http.server -d site 8000
 ```
+
+### Decisions I made, and why
+
+- Static files over a BI server. The panels open fast on a weak connection, cost nothing per viewer, and every change goes through review. The price is that access control moves to the pipeline and the host.
+- Plain JavaScript and D3 over a framework. Ten pages share one header, one set of components, and about 680 KB including the data. Nothing to upgrade, nothing to break between meetings.
+- Simple models on purpose. A straight line between availability and harvest, and a fixed plus variable cost per site. Leadership can follow them, the backtest says how far to trust them, and the page says what they leave out.
+- Sentences from facts, never facts from sentences. The narrative layer receives numbers and may only phrase them. That is the line I hold for any language model put on top.
+- The check stops the release. A mismatch between panels is a failed build, not a warning in a log nobody reads.
 
 ## About me
 

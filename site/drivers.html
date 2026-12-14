@@ -120,9 +120,10 @@ EI.page("drivers", async () => {
     EI.state.set(Object.fromEntries([...sites.map((s) => [s.toLowerCase().replace(/ /g, "-"), inputs[`a-${s}`].value]), ["rate", inputs.rate.value]]));
   }
   // A scenario is a link too.
-  sites.forEach((s) => { const v = EI.state.get(s.toLowerCase().replace(/ /g, "-")); if (v) inputs[`a-${s}`].value = v; inputs[`a-${s}`].dispatchEvent(new Event("input")); });
-  const r = EI.state.get("rate"); if (r) { inputs.rate.value = r; inputs.rate.dispatchEvent(new Event("input")); }
-  calc();
+  // Read the whole scenario from the link before anything writes the link back.
+  const fromLink = Object.fromEntries([...sites.map((s) => [`a-${s}`, EI.state.get(s.toLowerCase().replace(/ /g, "-"))]), ["rate", EI.state.get("rate")]]);
+  Object.entries(fromLink).forEach(([id, v]) => { if (v) inputs[id].value = v; });
+  Object.keys(fromLink).forEach((id) => inputs[id].dispatchEvent(new Event("input")));
 });
 </script>
 </body>

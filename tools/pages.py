@@ -48,6 +48,17 @@ PAGES["index"] = ("Summary", """
   <p class="sub" id="yoy"></p>
   <span class="trust-slot"></span>
   <div id="decisions"></div>
+  <aside class="tour" id="tour">
+    <b>First time here? Two minutes, five stops.</b>
+    <ol>
+      <li><a href="brief.html">The brief</a>: the week in one page, with the gap split into causes that add up to the ton.</li>
+      <li><a href="drivers.html?river-bend=70&rate=20">Drivers</a>: what River Bend at 70% availability and a 20% contractor rise do to harvest, cost, and the year.</li>
+      <li><a href="operations.html?site=River%20Bend&metric=availability&weeks=13">Operations</a>: the same question on a map of stands and a calendar. The link is the view.</li>
+      <li><a href="data.html">Data and trust</a>: which sources were late, how each number is made, and the 16 checks of this build.</li>
+      <li>Press <kbd>Ctrl</kbd> <kbd>K</kbd> to search, <kbd>P</kbd> to present, or open <b>About</b> on any panel.</li>
+    </ol>
+    <button class="btn" id="tour-close">Hide</button>
+  </aside>
 </section>
 
 <section class="block">
@@ -71,6 +82,8 @@ PAGES["index"] = ("Summary", """
 </section>
 """, """
 EI.page("index", async () => {
+  try { if (localStorage.getItem("tour") === "hidden") document.getElementById("tour").remove(); } catch {}
+  document.getElementById("tour-close")?.addEventListener("click", () => { try { localStorage.setItem("tour", "hidden"); } catch {} document.getElementById("tour").remove(); });
   const [ex, wk] = await Promise.all([EI.load("executive"), EI.load("weekly")]);
   const f = EI.fmt, k = ex.kpis, $ = (id) => document.getElementById(id);
   $("week").textContent = `Week of ${f.week(ex.week)}`;
@@ -304,9 +317,10 @@ EI.page("drivers", async () => {
     EI.state.set(Object.fromEntries([...sites.map((s) => [s.toLowerCase().replace(/ /g, "-"), inputs[`a-${s}`].value]), ["rate", inputs.rate.value]]));
   }
   // A scenario is a link too.
-  sites.forEach((s) => { const v = EI.state.get(s.toLowerCase().replace(/ /g, "-")); if (v) inputs[`a-${s}`].value = v; inputs[`a-${s}`].dispatchEvent(new Event("input")); });
-  const r = EI.state.get("rate"); if (r) { inputs.rate.value = r; inputs.rate.dispatchEvent(new Event("input")); }
-  calc();
+  // Read the whole scenario from the link before anything writes the link back.
+  const fromLink = Object.fromEntries([...sites.map((s) => [`a-${s}`, EI.state.get(s.toLowerCase().replace(/ /g, "-"))]), ["rate", EI.state.get("rate")]]);
+  Object.entries(fromLink).forEach(([id, v]) => { if (v) inputs[id].value = v; });
+  Object.keys(fromLink).forEach((id) => inputs[id].dispatchEvent(new Event("input")));
 });
 """)
 

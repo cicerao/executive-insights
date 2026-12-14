@@ -191,3 +191,8 @@ nav.main { order: 3; flex-basis: 100%; padding-bottom: 8px; }
   .trust > * { display: inline; }
 }
 @media (max-width: 860px) { .trust > .dot { display: inline-block; margin-right: 8px; } }
+.tour { margin-top: 16px; padding: 14px 18px; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px; background: var(--card); font-size: 15px; }
+.tour ol { margin: 8px 0 10px; padding-left: 20px; }
+.tour li { margin: 4px 0; }
+kbd { font: 12px ui-monospace, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--bg); }
+@media print { .tour { display: none; } }
