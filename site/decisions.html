@@ -26,6 +26,9 @@ Source code: <a href="https://github.com/cicerao/executive-insights">github.com/
 <script>
 EI.page("decisions", async () => {
   const cat = await EI.load("catalog");
+  $("year-text").textContent = br.year.text;
+  Charts.year($("year"), br.year, { events: cat.events });
+  EI.asTable($("year"), [{ key: "week", label: "Week", format: f.shortWeek }, { key: "gap", label: "Ahead or behind plan (t)", format: d3.format("+,.0f") }], br.year.rows);
   const f = EI.fmt, page = { availability: "maintenance.html", cost_per_ton: "cost.html", harvest: "operations.html" };
   document.getElementById("list").append(...cat.decisions.map((d, i) => EI.el("li", { id: `d${i}` },
     EI.el("span", { class: `status ${d.status}` }, d.status), " ", EI.el("b", {}, d.decision),

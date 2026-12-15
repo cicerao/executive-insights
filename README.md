@@ -4,7 +4,9 @@ Dashboards that explain themselves. Every number arrives with the sentence that 
 
 **[Open the live dashboards](https://cicerao.github.io/executive-insights/)** · [Two minute tour](#two-minute-tour) · [How it is built](#how-it-is-built) · [Why not a BI tool](docs/why-not-a-bi-tool.md)
 
-![Moving availability and contractor rate in the what if](docs/img/what-if.gif)
+![The year against plan: ahead by September, one week at River Bend takes it behind, and what the open decision is worth](docs/img/year-against-plan.png)
+
+The chart that opens the summary. Every label on it, and the sentence above it, comes from the pipeline: 724 t ahead in late September, one bad week at River Bend, and two ways to close the year. The gap between them, 3,688 t, is what the open decision is worth. That is the question leadership has to answer this week.
 
 ## In sixty seconds
 
@@ -38,8 +40,8 @@ These panels answer the three questions on the page, in sentences, with the chec
 
 ## What makes it different
 
-1. The narrative is calculated, then written. The pipeline computes the facts and builds each sentence from those facts only. A guard reads every sentence and fails the build if the text holds a number the data did not produce. This build checks 22 sentences.
-2. The gap is explained, not only shown. Harvest against target splits into two parts that add up exactly: hours the machines did not work, and tons per hour on the hours they did. The brief says "of the 937 t short of target, machine availability accounts for 865 t".
+1. The narrative is calculated, then written. The pipeline computes the facts and builds each sentence from those facts only. A guard reads every sentence and fails the build if the text holds a number the data did not produce. This build checks 23 sentences.
+2. The gap is explained, and so is what is at stake. Harvest against target splits into two parts that add up exactly: hours the machines did not work, and tons per hour on the hours they did. The brief says "of the 937 t short of target, machine availability accounts for 865 t".
 3. One number moves another, and the page says how. The drivers panel shows how each metric is built, the relations the pipeline learned from history, whether they held on weeks the model had not seen, and a what if simulator that rewrites the sentence as you move the sliders.
 4. The panel carries its own notebook. "About this panel" holds how to read it, the definition of every metric with its owner, source, and lineage, the open items, the ideas, and the decisions linked to it. The ⓘ next to any metric opens its rule where the number is.
 5. Decisions live next to the numbers that caused them. The meeting's decisions are logged with owner and due date, and an open one appears on the panel of its metric until it is done.
@@ -50,6 +52,8 @@ These panels answer the three questions on the page, in sentences, with the chec
 10. One place for the meeting. Press P and each section becomes a slide of the live panel. Press Ctrl K to search across panels, metrics, sites, stands, and decisions. The report page prints as a clean PDF for the record.
 11. Checks before anyone sees it. Sixteen numbers that appear on more than one panel are compared on every build. If two panels disagree, nothing is published, and the data panel lists every comparison.
 12. Ready for a language model, without its risk. If a model rewrites a sentence for tone, it receives the computed facts and its text must pass the same guard. It may explain. It may not calculate. The guard checks numbers, not meaning: a sentence that says "up" where the data went down would still pass it, so model text also needs an evaluation set and a person who reads it before it reaches leadership.
+
+![Moving availability and contractor rate in the what if](docs/img/what-if.gif)
 
 [Why not a BI tool](docs/why-not-a-bi-tool.md) goes through these one by one, with what Power BI, Tableau, Qlik, and Databricks dashboards offer for each and where the difference is.
 

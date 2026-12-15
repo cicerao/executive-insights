@@ -277,5 +277,70 @@ const Charts = (() => {
     keys.forEach((k) => lg.append("span").html(`<i style="background:${color(k)}"></i>${k}`));
   }
 
-  return { bullets, bridge, trend, multiLine, spark, pareto, calendar, map, scatter, projection, costLines, stacked };
+
+  // The year against plan: the cumulative gap, green above zero and red below, the moments that shaped it,
+  // and the two futures the open decision chooses between.
+  function year(target, y, { events = [], width = 1000, height = 420, format = d3.format(",.0f") } = {}) {
+    const m = { l: 70, r: 250, t: 74, b: 34 };
+    const s = svg(target, width, height);
+    const rows = y.rows.map((r) => ({ date: parse(r.week), gap: r.gap }));
+    const last = rows[rows.length - 1], end = parse(y.end_week);
+    const x = d3.scaleTime([rows[0].date, end], [m.l, width - m.r]);
+    const lo = Math.min(d3.min(rows, (r) => r.gap), y.worst_end, y.low_end), hi = Math.max(d3.max(rows, (r) => r.gap), y.high_end);
+    const yS = d3.scaleLinear([lo * 1.08, hi * 1.25], [height - m.b, m.t]).nice();
+    const signed = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + format(Math.abs(v)) + " t";
+    const id = "yr" + Math.random().toString(36).slice(2, 7);
+    const defs = s.append("defs");
+    defs.append("clipPath").attr("id", id + "a").append("rect").attr("x", 0).attr("y", 0).attr("width", width).attr("height", yS(0));
+    defs.append("clipPath").attr("id", id + "b").append("rect").attr("x", 0).attr("y", yS(0)).attr("width", width).attr("height", height);
+    s.append("g").attr("class", "axis").attr("transform", `translate(0,${height - m.b})`).call(d3.axisBottom(x).ticks(d3.timeMonth.every(1)).tickFormat(d3.timeFormat("%b")));
+    s.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(yS).ticks(6).tickFormat((v) => signed(v)));
+    const area = d3.area().x((r) => x(r.date)).y0(yS(0)).y1((r) => yS(r.gap)).curve(d3.curveMonotoneX);
+    s.append("path").datum(rows).attr("d", area).attr("fill", css("--accent")).attr("opacity", 0.28).attr("clip-path", `url(#${id}a)`);
+    s.append("path").datum(rows).attr("d", area).attr("fill", css("--warn")).attr("opacity", 0.28).attr("clip-path", `url(#${id}b)`);
+    s.append("line").attr("x1", m.l).attr("x2", width - m.r).attr("y1", yS(0)).attr("y2", yS(0)).attr("stroke", css("--ink")).attr("stroke-width", 1);
+    s.append("text").attr("x", m.l + 6).attr("y", yS(0) + 18).style("font-size", "12px").style("fill", css("--muted")).text("On plan");
+    s.append("path").datum(rows).attr("d", d3.line().x((r) => x(r.date)).y((r) => yS(r.gap)).curve(d3.curveMonotoneX))
+      .attr("fill", "none").attr("stroke", css("--ink")).attr("stroke-width", 2.2);
+
+    // Two futures from today to the end of the year, and the likely range of the first.
+    const x0 = x(last.date), y0 = yS(last.gap), xe = x(end);
+    s.append("path").attr("d", `M${x0},${y0} L${xe},${yS(y.high_end)} L${xe},${yS(y.low_end)} Z`).attr("fill", css("--accent")).attr("opacity", 0.14);
+    const fut = [
+      { v: y.base_end, color: css("--accent"), label: `If ${y.site} recovers` },
+      { v: y.worst_end, color: css("--warn"), label: "If last week repeats" },
+    ];
+    fut.forEach((f) => {
+      s.append("line").attr("x1", x0).attr("y1", y0).attr("x2", xe).attr("y2", yS(f.v)).attr("stroke", f.color).attr("stroke-width", 2.2).attr("stroke-dasharray", "6 4");
+      s.append("circle").attr("cx", xe).attr("cy", yS(f.v)).attr("r", 4.5).attr("fill", f.color);
+      const t = s.append("text").attr("x", xe + 12).attr("y", yS(f.v) + 4).style("font-size", "13px");
+      t.append("tspan").style("font-weight", 700).style("fill", f.color).text(signed(f.v));
+      t.append("tspan").attr("x", xe + 12).attr("dy", 17).style("fill", css("--ink")).text(f.label);
+    });
+    // The value of the decision, as a bracket between the two futures.
+    const bx = width - 46;
+    s.append("path").attr("d", `M${bx - 6},${yS(y.base_end)} H${bx} V${yS(y.worst_end)} H${bx - 6}`).attr("fill", "none").attr("stroke", css("--ink"));
+    s.append("text").attr("transform", `translate(${bx + 16},${(yS(y.base_end) + yS(y.worst_end)) / 2}) rotate(90)`).attr("text-anchor", "middle")
+      .style("font-size", "12px").style("fill", css("--ink")).text(`Decision worth ${format(Math.abs(y.base_end - y.worst_end))} t`);
+
+    // The moments that shaped the year, labeled on the line.
+    const note = (r, text, dy) => {
+      const px = x(parse(r.week)), py = yS(r.gap);
+      s.append("circle").attr("cx", px).attr("cy", py).attr("r", 4.5).attr("fill", css("--card")).attr("stroke", css("--ink")).attr("stroke-width", 1.6);
+      s.append("line").attr("x1", px).attr("x2", px).attr("y1", py + Math.sign(dy) * 6).attr("y2", py + dy).attr("stroke", css("--muted"));
+      const t = s.append("text").attr("x", px).attr("y", py + dy + (dy < 0 ? -18 : 14)).attr("text-anchor", "middle").style("font-size", "12.5px");
+      t.append("tspan").style("font-weight", 700).text(signed(r.gap));
+      t.append("tspan").attr("x", px).attr("dy", 15).style("fill", css("--muted")).text(text);
+    };
+    note(y.low, "lowest point", 34);
+    note(y.peak, "best point of the year", -30);
+    const drop = s.append("text").attr("x", x0 - 8).attr("y", y0 + 30).attr("text-anchor", "end").style("font-size", "12.5px");
+    drop.append("tspan").style("font-weight", 700).style("fill", css("--warn")).text(signed(last.gap));
+    drop.append("tspan").attr("x", x0 - 8).attr("dy", 15).style("fill", css("--muted")).text(`after one week at ${y.site}`);
+    s.append("circle").attr("cx", x0).attr("cy", y0).attr("r", 5).attr("fill", css("--warn"));
+    const shown = annotate(s, x, events.filter((e) => e.kind !== "cost" && e.week >= y.rows[0].week), 22, height - m.b);
+    eventLegend(target, shown);
+  }
+
+  return { year, bullets, bridge, trend, multiLine, spark, pareto, calendar, map, scatter, projection, costLines, stacked };
 })();

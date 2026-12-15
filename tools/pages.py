@@ -61,6 +61,13 @@ PAGES["index"] = ("Summary", """
   </aside>
 </section>
 
+<section class="block hero">
+  <h2>The year against plan</h2>
+  <p class="lead-2" id="year-text"></p>
+  <div class="chart"><div id="year"></div></div>
+  <p class="note">Tons ahead of or behind plan, added up week by week since January. Green is ahead, red is behind. From today, two paths to the end of the year: River Bend back at the pace of the eight weeks before the breakdown, with its likely range shaded, and last week repeated every week.</p>
+</section>
+
 <section class="block">
   <div class="kpis" id="kpis"></div>
 </section>
@@ -84,7 +91,7 @@ PAGES["index"] = ("Summary", """
 EI.page("index", async () => {
   try { if (localStorage.getItem("tour") === "hidden") document.getElementById("tour").remove(); } catch {}
   document.getElementById("tour-close")?.addEventListener("click", () => { try { localStorage.setItem("tour", "hidden"); } catch {} document.getElementById("tour").remove(); });
-  const [ex, wk] = await Promise.all([EI.load("executive"), EI.load("weekly")]);
+  const [ex, wk, br] = await Promise.all([EI.load("executive"), EI.load("weekly"), EI.load("brief")]);
   const f = EI.fmt, k = ex.kpis, $ = (id) => document.getElementById(id);
   $("week").textContent = `Week of ${f.week(ex.week)}`;
   $("headline").textContent = wk.headline;
@@ -105,6 +112,9 @@ EI.page("index", async () => {
     if (c.spark) Charts.spark(sp, c.spark, { flagLast: st === "off" });
   });
   const cat = await EI.load("catalog");
+  $("year-text").textContent = br.year.text;
+  Charts.year($("year"), br.year, { events: cat.events });
+  EI.asTable($("year"), [{ key: "week", label: "Week", format: f.shortWeek }, { key: "gap", label: "Ahead or behind plan (t)", format: d3.format("+,.0f") }], br.year.rows);
   Charts.trend($("trend"), ex.trend, { valueKey: "harvested", targetKey: "target", lastYearKey: "last_year", events: cat.events });
   EI.asTable($("trend"), [{ key: "week", label: "Week", format: f.shortWeek }, { key: "harvested", label: "Harvest", format: f.tons }, { key: "target", label: "Plan", format: f.tons }, { key: "last_year", label: "Last year", format: f.tons }], ex.trend);
   Charts.bullets($("sites"), ex.by_site.map((s) => ({ label: s.site, value: s.harvested, target: s.target })),
@@ -133,9 +143,9 @@ PAGES["brief"] = ("Executive brief", """
 </section>
 <section class="block narrative">
   <h2>Where the year is heading</h2>
-  <p id="forecast"></p>
-  <div class="chart"><div id="projection"></div></div>
-  <p class="note">Cumulative tons since January, zoomed on the last sixteen weeks. The shaded wedge is the likely range, from the spread of the last eight weeks. The drivers panel lets you change the assumptions.</p>
+  <p id="year-text"></p>
+  <div class="chart"><div id="year"></div></div>
+  <p class="note">Tons ahead of or behind plan, added up week by week since January. The drivers panel lets you change the assumptions.</p>
 </section>
 <section class="block narrative">
   <h2>How the numbers connect</h2>
@@ -151,12 +161,13 @@ EI.page("brief", async () => {
   const [b, drv] = await Promise.all([EI.load("brief"), EI.load("drivers")]);
   const f = EI.fmt, $ = (id) => document.getElementById(id);
   $("week").textContent = `Week of ${f.week(b.week)}`;
-  ["headline", "decomposition", "chain", "forecast", "drivers"].forEach((k) => ($(k).textContent = b[k]));
+  ["headline", "decomposition", "chain", "drivers"].forEach((k) => ($(k).textContent = b[k]));
   $("highlights").append(...b.highlights.map((t) => EI.el("li", {}, t)));
   $("risks").append(...b.risks.map((t) => EI.el("li", {}, t)));
   $("actions").append(...b.actions.map((d) => EI.el("li", {}, EI.el("b", {}, d.decision), EI.el("small", {}, `${d.why} ${d.owner}, due ${f.shortWeek(d.due)}.`))));
-  const fc = drv.forecast;
-  Charts.projection($("projection"), fc.cumulative, { projected: fc.projected, low: fc.low, high: fc.high, planYear: drv.baseline.plan_year, endWeek: "2026-12-28", width: 1000 });
+  const cat = await EI.load("catalog");
+  $("year-text").textContent = b.year.text;
+  Charts.year($("year"), b.year, { events: cat.events });
 });
 """)
 
@@ -570,6 +581,9 @@ PAGES["decisions"] = ("Decisions", """
 """, """
 EI.page("decisions", async () => {
   const cat = await EI.load("catalog");
+  $("year-text").textContent = br.year.text;
+  Charts.year($("year"), br.year, { events: cat.events });
+  EI.asTable($("year"), [{ key: "week", label: "Week", format: f.shortWeek }, { key: "gap", label: "Ahead or behind plan (t)", format: d3.format("+,.0f") }], br.year.rows);
   const f = EI.fmt, page = { availability: "maintenance.html", cost_per_ton: "cost.html", harvest: "operations.html" };
   document.getElementById("list").append(...cat.decisions.map((d, i) => EI.el("li", { id: `d${i}` },
     EI.el("span", { class: `status ${d.status}` }, d.status), " ", EI.el("b", {}, d.decision),

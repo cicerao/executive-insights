@@ -293,6 +293,28 @@ def build() -> dict:
     lo_, hi_ = ytd_actual + plan_rest * (pace - 1.28 * sd), ytd_actual + plan_rest * (pace + 1.28 * sd)
     fc_text = say(narrative.forecast_sentence(projected, plan_year, lo_, hi_))
 
+    # The year against plan: the cumulative gap week by week, and where it lands under two futures.
+    yw = ytd.sort_values("week")
+    # Whole tons, rounded once here, so the chart labels and the sentence can never round differently.
+    cum = (yw["harvested_tons"] - yw["target_tons"]).cumsum().map(lambda v: float(round(v)))
+    year_rows = [{"week": w, "gap": r1(v)} for w, v in zip(yw["week"], cum)]
+    peak_i, low_i = int(cum.values.argmax()), int(cum.values[: int(cum.values.argmax()) + 1].argmin())
+    now_gap = float(cum.values[-1])
+    last_gap = float(yw["harvested_tons"].iloc[-1] - yw["target_tons"].iloc[-1])
+    # "Recovers" means the rest of the year at the pace of the eight weeks before the breakdown.
+    before = tw[tw["week"].isin(weeks[-9:-1])]
+    pace_b = float(before["harvested_tons"].sum() / before["target_tons"].sum())
+    sd_b = float((before["harvested_tons"] / before["target_tons"]).std())
+    base_end = float(round(now_gap + plan_rest * (pace_b - 1)))
+    low_end, high_end = now_gap + plan_rest * (pace_b - 1 - 1.28 * sd_b), now_gap + plan_rest * (pace_b - 1 + 1.28 * sd_b)
+    worst_end = float(round(now_gap + remaining_weeks * last_gap))
+    drop_site = chains[0]["site"] if chains else "the worst site"
+    year_text = say(narrative.year_sentence(float(cum.values[peak_i]), pd.Timestamp(yw["week"].iloc[peak_i]), now_gap, drop_site, base_end, worst_end))
+    year = {"rows": year_rows, "end_week": "2026-12-28", "site": drop_site,
+            "peak": year_rows[peak_i], "low": year_rows[low_i], "now": year_rows[-1],
+            "base_end": r1(base_end), "low_end": r1(low_end), "high_end": r1(high_end), "worst_end": r1(worst_end),
+            "text": year_text}
+
     drivers = {
         "week": last,
         "tree": [
@@ -395,6 +417,7 @@ def build() -> dict:
         "actions": [d for d in decisions if d["status"] == "open"],
         "gap": decomp_total["gap"],
         "ytd_actual": r1(ytd_actual),
+        "year": year,
     }
 
     # ---------------- Operations ----------------

@@ -101,3 +101,15 @@ def test_headline_parts_add_up_to_the_total(built):
     text = json.loads((build.DATA / "weekly.json").read_text())["headline"]
     total, site, rest = (int(n.replace(",", "")) for n in re.findall(r"([\d,]+) t", text))
     assert site + rest == total, text
+
+
+def test_year_against_plan_agrees_with_the_brief_and_its_sentence(built):
+    b = json.loads((build.DATA / "brief.json").read_text())
+    y = b["year"]
+    # The cumulative gap today is year to date harvest minus year to date plan.
+    drv = json.loads((build.DATA / "drivers.json").read_text())["baseline"]
+    assert abs(y["now"]["gap"] - (drv["ytd_actual"] - drv["ytd_plan"])) <= 1
+    assert y["worst_end"] < y["low_end"] <= y["base_end"] <= y["high_end"]
+    # The value of the decision in the sentence is the difference of the two printed ends.
+    worth = f"{abs(y['base_end'] - y['worst_end']):,.0f} t"
+    assert worth in y["text"] and f"{abs(y['peak']['gap']):,.0f} t" in y["text"]

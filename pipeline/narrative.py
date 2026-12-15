@@ -165,3 +165,22 @@ def chain_sentence(site: str, d_avail: float, pred_t: float, actual_t: float, d_
         f"Through the fixed cost, it moves cost per ton by {facts['cpt']}."
     )
     return text, facts
+
+
+def _part_of_month(day: int) -> str:
+    return "early" if day < 10 else "mid" if day < 20 else "late"
+
+
+def year_sentence(peak: float, peak_week, now: float, site: str, base_end: float, worst_end: float) -> tuple[str, dict]:
+    """The year against plan in three sentences: the high point, what one week did, and what the open decision is worth."""
+    facts = {"peak": fmt_tons(abs(peak)), "now": fmt_tons(abs(now)), "base": fmt_tons(abs(base_end)),
+             "worst": fmt_tons(abs(worst_end)), "worth": fmt_tons(abs(base_end - worst_end))}
+    when = f"{_part_of_month(peak_week.day)} {peak_week.strftime('%B')}"
+    text = (
+        f"By {when} the operation was {facts['peak']} {'ahead of' if peak >= 0 else 'behind'} plan for the year. "
+        f"One week at {site} took it to {facts['now']} {'ahead of' if now >= 0 else 'behind'} plan. "
+        f"If {site} recovers, the year closes about {facts['base']} {'above' if base_end >= 0 else 'short of'} plan; "
+        f"if last week repeats until the end of December, {facts['worst']} short. "
+        f"The difference, {facts['worth']}, is what the open decision on {site} is worth."
+    )
+    return text, facts

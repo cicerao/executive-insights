@@ -28,9 +28,9 @@
 </section>
 <section class="block narrative">
   <h2>Where the year is heading</h2>
-  <p id="forecast"></p>
-  <div class="chart"><div id="projection"></div></div>
-  <p class="note">Cumulative tons since January, zoomed on the last sixteen weeks. The shaded wedge is the likely range, from the spread of the last eight weeks. The drivers panel lets you change the assumptions.</p>
+  <p id="year-text"></p>
+  <div class="chart"><div id="year"></div></div>
+  <p class="note">Tons ahead of or behind plan, added up week by week since January. The drivers panel lets you change the assumptions.</p>
 </section>
 <section class="block narrative">
   <h2>How the numbers connect</h2>
@@ -52,12 +52,13 @@ EI.page("brief", async () => {
   const [b, drv] = await Promise.all([EI.load("brief"), EI.load("drivers")]);
   const f = EI.fmt, $ = (id) => document.getElementById(id);
   $("week").textContent = `Week of ${f.week(b.week)}`;
-  ["headline", "decomposition", "chain", "forecast", "drivers"].forEach((k) => ($(k).textContent = b[k]));
+  ["headline", "decomposition", "chain", "drivers"].forEach((k) => ($(k).textContent = b[k]));
   $("highlights").append(...b.highlights.map((t) => EI.el("li", {}, t)));
   $("risks").append(...b.risks.map((t) => EI.el("li", {}, t)));
   $("actions").append(...b.actions.map((d) => EI.el("li", {}, EI.el("b", {}, d.decision), EI.el("small", {}, `${d.why} ${d.owner}, due ${f.shortWeek(d.due)}.`))));
-  const fc = drv.forecast;
-  Charts.projection($("projection"), fc.cumulative, { projected: fc.projected, low: fc.low, high: fc.high, planYear: drv.baseline.plan_year, endWeek: "2026-12-28", width: 1000 });
+  const cat = await EI.load("catalog");
+  $("year-text").textContent = b.year.text;
+  Charts.year($("year"), b.year, { events: cat.events });
 });
 </script>
 </body>
